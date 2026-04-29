@@ -1,18 +1,27 @@
-// TODO(setup): Replace with <SignIn /> from @clerk/nextjs once Clerk env vars are configured.
-// import { SignIn } from "@clerk/nextjs";
+import { SignIn } from "@clerk/nextjs";
 
 export default function SignInPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center px-6">
-      <div className="w-full max-w-sm rounded-md border-2 border-ink/15 bg-card p-8 shadow-brutal">
-        <h1 className="font-display text-3xl uppercase tracking-tight">
-          Entrar
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Adiciona Clerk env vars para ativar autenticação.
-        </p>
-        {/* <SignIn /> */}
-      </div>
+    <div className="flex min-h-screen items-center justify-center bg-background px-6 py-12">
+      <SignIn
+        appearance={{
+          elements: {
+            rootBox: "w-full max-w-sm",
+            card: "border-2 border-ink/15 shadow-brutal rounded-md bg-card",
+            headerTitle: "font-display uppercase tracking-tight text-2xl",
+            formButtonPrimary:
+              "bg-foreground text-background shadow-brutal-sm hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition rounded-md",
+            socialButtonsBlockButton:
+              "border-2 border-ink/15 hover:bg-foreground hover:text-background transition",
+          },
+          variables: {
+            colorPrimary: "#0E0E0E",
+            colorBackground: "#FAFAFA",
+            borderRadius: "0.5rem",
+            fontFamily: "var(--font-poppins), sans-serif",
+          },
+        }}
+      />
     </div>
   );
 }

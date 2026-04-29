@@ -1,11 +1,15 @@
 import Link from "next/link";
-import { Search, User } from "lucide-react";
+import { Search } from "lucide-react";
+import { UserButton } from "@clerk/nextjs";
+import { requireUser } from "@/lib/auth";
 
-export default function ClientLayout({
+export default async function ClientLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  await requireUser();
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b-2 border-ink/10 bg-background/95 backdrop-blur">
@@ -22,12 +26,14 @@ export default function ClientLayout({
               <span>Pesquisar vídeos…</span>
             </Link>
           </div>
-          <Link
-            href="/app/conta"
-            className="flex size-10 items-center justify-center rounded-full border-2 border-ink/15 bg-card hover:border-ink/30"
-          >
-            <User className="size-4" />
-          </Link>
+          <UserButton
+            appearance={{
+              elements: {
+                avatarBox:
+                  "size-10 border-2 border-ink/15 hover:border-ink/30 transition",
+              },
+            }}
+          />
         </div>
       </header>
       <main className="flex-1">{children}</main>

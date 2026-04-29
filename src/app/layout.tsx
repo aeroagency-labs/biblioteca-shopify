@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Anton, Poppins } from "next/font/google";
+import { Providers } from "@/components/providers";
 import "./globals.css";
 
 const anton = Anton({
@@ -35,7 +36,9 @@ export default function RootLayout({
       lang="pt-PT"
       className={`${anton.variable} ${poppins.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }
