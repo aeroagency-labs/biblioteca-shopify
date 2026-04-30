@@ -243,7 +243,124 @@ também. One-shot (sem threading), zero email notifications, badges in-app.
   resolved).
 - `questionAttachments`: `questionId`, `storageId`, `filename`, `isAnswer`.
 
-### Fase 5+ — ver [BRIEF.md](./BRIEF.md) §6
+### Fase 5 — Clientes (admin)
+
+**Objectivo:** dar à Inês a UI para convidar clientes quando entrega uma loja,
+ver quem está activo, e desactivar acesso quando necessário.
+
+**Plano:**
+1. Convex `users.invite` mutation (admin only): chama Clerk Backend SDK
+   (`@clerk/backend`) para `users.createUser` ou enviar invite link.
+   Necessita `CLERK_SECRET_KEY` em Convex env (action, não mutation —
+   Convex actions correm com Node runtime e podem chamar APIs externas).
+2. `/admin/clientes` UI:
+   - Tabela com email, nome, role badge, last seen relativo
+   ("há 2 dias"), número de vídeos vistos, status (activo/desactivado).
+   - Botão **Convidar** abre dialog com email + nome opcional. Envia
+     invite via Clerk (email automático).
+   - Botão **Desactivar** (alert dialog confirm) → `users.setActive`.
+3. (Opcional) Webhook handler em `src/app/api/webhooks/clerk/route.ts`
+   para sincronizar deletes (se um user for apagado no Clerk dashboard).
+   Usa `svix` para verificar signature. Já temos `svix` instalado desde
+   Fase 1.
+4. Activity calculation: query `videoViews.by_user` para contar últimos
+   30 dias, juntar com `users.lastSeenAt`.
+
+**Decisões pendentes:**
+- Forma do invite: link de magic-link (Clerk default) vs. password definida
+  pela Inês? Default magic-link recomendado.
+- Notificação à Inês quando cliente activa conta? Contradiz decisão 9A.i
+  (notificações mínimas) — provavelmente não.
+
+### Fase 6 — Analytics + Settings
+
+**Objectivo:** dashboard de analytics para a Inês perceber o que funciona, e
+área de configurações para gerir branding/destaques.
+
+**Plano:**
+1. Convex `analytics.ts`:
+   - `topVideos` — agrupa `videoViews` por `videoId`, ordena desc, top 10
+   - `activeClients` — users com views nos últimos 7d
+   - `videosWithMostQuestions` — agrupa `questions` por `videoId`,
+     filtra status `open`/`answered`
+2. `/admin/analytics` UI:
+   - 3 cards de estatísticas no topo (total views 7d, dúvidas pendentes,
+     clientes activos)
+   - Tabelas top vídeos / clientes activos / vídeos confusos
+   - Charts simples (sparklines) — usar shadcn `chart` ou recharts
+3. `/admin/configuracoes` UI:
+   - **Página inicial:** dropdown para escolher welcome video (atalho para
+     `videos.update isWelcome`)
+   - **Branding:** placeholder com cor + logo upload (via Convex File
+     Storage). Aplicado no header como CSS var.
+   - **Settings table** já existe no schema (`key/value/updatedBy`).
+4. (Opcional) `/admin/equipa` para Fase 6 ou separado:
+   - Convidar editor (email + role=editor)
+   - Listar equipa
+   - Mudar role / remover
+
+**Decisões pendentes:**
+- Frequência de analytics — real-time (Convex reactive) ou snapshot
+  diário cached? Para v1, real-time via `useQuery` é suficiente.
+
+### Fase 7 — Landing pública (refinements)
+
+**Objectivo:** transformar a landing actual em página de marketing rica
+(decisão 9B.iii) — pública mesmo sem self-signup, prepara terreno para
+abertura futura e SEO.
+
+**Plano:**
+1. Hero refinement: maior, com motion subtil, screenshot mockup do app.
+2. Secção "Como funciona" — 3 steps: Inês entrega loja → recebes invite
+   → tens biblioteca para sempre.
+3. Secção "O que vais aprender" — grelha rica com ícones, mais conteúdo
+   que a versão actual.
+4. Secção "Para quem é isto" — bullets do perfil ideal (dono de loja
+   nova, sem experiência em backoffice, etc.).
+5. Prova social — testimonials em cards bento-style. Conteúdo a pedir
+   à Inês.
+6. CTA final: "Não és cliente da Inês? Conhece o serviço dela →"
+   linkando para `inesmorais.pt`.
+7. SEO:
+   - Meta tags + OG image (gerar com `@vercel/og` ou estática)
+   - `app/sitemap.ts` listando todas as rotas públicas
+   - `app/robots.ts`
+   - JSON-LD structured data (Organization, Course?)
+8. FAQ page rica (não só placeholder).
+
+**Decisões pendentes:**
+- Texto definitivo — copy a fechar com a Inês.
+- OG image: design específico (Anton + lime + screenshot da app)?
+
+### Fase 8 — Polish + onboarding integration
+
+**Objectivo:** detalhe final, garantir mobile/a11y/performance, e integrar
+o vídeo de boas-vindas que a Inês vai gravar.
+
+**Plano:**
+1. **Welcome video real:** Inês grava vídeo curto (2-3 min) a apresentar
+   a plataforma; sobe ao Bunny; cria entrada em `/admin/videos` marcada
+   `isWelcome: true`. Card na homepage do cliente passa a ter o vídeo
+   real (em vez de fallback).
+2. **Mobile responsive audit:**
+   - Admin tables — adaptar para cards em viewport pequeno
+   - Sidebar admin — sheet mobile (já temos `sheet` shadcn)
+   - Player page — controlos de tabs em mobile
+3. **A11y audit:**
+   - Keyboard navigation completa
+   - Focus rings visíveis (já temos `--ring: neon`)
+   - Aria-labels em ícones-only buttons
+   - Contraste — verificar combinações com brand colors
+4. **Performance audit:**
+   - Lighthouse score pages chave
+   - Optimizar imagens (já usamos `next/image`)
+   - Bundle size — analisar com `next build` analyze
+5. **Empty states em todas as áreas admin** (já parcial).
+6. **Error boundaries** em páginas críticas.
+7. **Loading.tsx** estratégicos.
+
+**Decisões pendentes:**
+- Quando este momento acontece (depende da gravação do welcome video).
 
 ---
 
