@@ -41,10 +41,10 @@ export const upsertFromIdentity = mutation({
       rawRole === "admin" || rawRole === "editor" ? rawRole : "client";
 
     const email = identity.email ?? "";
-    const name =
-      identity.name ??
-      [identity.givenName, identity.familyName].filter(Boolean).join(" ") ||
-      undefined;
+    const fallbackName = [identity.givenName, identity.familyName]
+      .filter(Boolean)
+      .join(" ");
+    const name = identity.name ?? (fallbackName || undefined);
     const avatarUrl = identity.pictureUrl ?? undefined;
 
     const existing = await ctx.db

@@ -3,22 +3,16 @@
 import { useAuth } from "@clerk/nextjs";
 import { useConvexAuth, useMutation } from "convex/react";
 import { useEffect } from "react";
+import { api } from "../../convex/_generated/api";
 
 /**
  * Garante que o utilizador autenticado tem um registo na tabela `users` do Convex.
  * Corre uma vez por sessão, depois do Clerk + Convex auth estarem prontos.
- *
- * Nota: usa string-based reference para evitar dependência do `convex/_generated/api`,
- * que só fica disponível depois de `npx convex dev` correr a primeira vez.
  */
 export function SyncUser() {
   const { isAuthenticated, isLoading: convexLoading } = useConvexAuth();
   const { isLoaded: clerkLoaded } = useAuth();
-
-  // string reference: "users:upsertFromIdentity" → resolved at runtime
-  const upsert = useMutation(
-    "users:upsertFromIdentity" as unknown as Parameters<typeof useMutation>[0],
-  );
+  const upsert = useMutation(api.users.upsertFromIdentity);
 
   useEffect(() => {
     if (!clerkLoaded || convexLoading || !isAuthenticated) return;
