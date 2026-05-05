@@ -404,38 +404,89 @@ sobre branding/avisos, e UI para gerir a equipa de editores.
 
 ---
 
+## Fase 7 — Landing pública (2026-05-05)
+
+**Objectivo:** transformar a landing minimal em página de marketing rica
+(decisão BRIEF 9B.iii) — pública mesmo sem self-signup, prepara terreno
+para SEO e para o caso da Inês querer abrir parcialmente o acesso.
+
+**Deliverables:**
+
+*Landing (`/`):*
+- Hero refeito com mockup estático do app (player + thumbnails + dúvida
+  com resposta da Inês), badge inicial, 4 reasons-to-trust em rodapé.
+- Secção "Como funciona" — 3 passos visuais.
+- Secção "O que vais aprender" — 6 cards com ícones (Produtos, Banners,
+  Apps, Pagamentos, SEO, Dúvidas em direto). Hover interactivo.
+- Secção "Para quem é isto" — par de cards yes/no honestos para qualificar
+  visitantes (evita expectativas erradas, decisão de produto da Inês).
+- Testimonials em bento (1 destaque + 3 secundários). Conteúdo placeholder
+  realista — Inês substitui pelos seus.
+- CTA final em card preto com neon — manda para `/sign-in` ou email.
+- JSON-LD `EducationalOrganization` inline.
+
+*Sobre (`/sobre`):*
+- Hero de mission, 3 secções (Porque existe / Princípios / As dúvidas mudam
+  tudo), bio curta da Inês com link para `inesmorais.pt`.
+
+*FAQ (`/faq`):*
+- 10 perguntas reais sobre acesso, conteúdo, dúvidas, suporte, cancelamento.
+- Accordion shadcn (instalado nesta fase).
+- JSON-LD `FAQPage` para rich results no Google.
+
+*Layout marketing:*
+- Header sticky com backdrop blur, nav simplificado em mobile.
+- Footer rico (4 colunas com links, copyright, language pill).
+
+*SEO infra (Next.js conventions):*
+- `src/app/sitemap.ts` — gera `/sitemap.xml` com 3 URLs públicas.
+- `src/app/robots.ts` — disallow `/admin`, `/app`, `/api`; sitemap hint.
+- `src/app/opengraph-image.tsx` — OG image dinâmica via `next/og` (edge
+  runtime, 1200×630, design tokens da Inês).
+- `src/app/layout.tsx` — metadata enriquecida: keywords, openGraph,
+  twitter, robots, canonical, `metadataBase` from `NEXT_PUBLIC_SITE_URL`.
+
+**Decisões técnicas chave:**
+- **Mockup estático em vez de screenshot real** — o app ainda não tem
+  conteúdo da Inês, e screenshots reais ficavam vazios. Mockup composto
+  com componentes evoca a UI sem prometer conteúdo que não existe.
+- **Testimonials hardcoded como placeholders** — design pronto, conteúdo
+  a swap quando Inês recolher. Não vale criar tabela em Convex para isto;
+  é landing copy, não dados.
+- **Sem motion library** — animações via Tailwind transitions e o hover
+  pattern existente. Adicionar Framer Motion seria 50KB+ de bundle para
+  benefício marginal numa landing one-pager.
+- **OG image em edge runtime** — gera-se on-demand, partilhável em redes
+  sociais. Não persiste no repo. Tradeoff: cada partilha gera um hit no
+  edge, mas é bem mais flexível do que SVG estático.
+- **JSON-LD inline em script tags** com `dangerouslySetInnerHTML` —
+  pattern reconhecido pelo Google. EducationalOrganization na home,
+  FAQPage no /faq.
+- **Sitemap não inclui rotas privadas** (`/app/*`, `/admin/*`). Robots
+  reforça com `disallow`. Clerk middleware já bloqueia, mas declarar é
+  bom para crawl budget.
+
+**Pendente / decisões adiadas:**
+- **Recolher e substituir testimonials reais** com a Inês.
+- **Imagem real de hero** — quando o welcome video estiver gravado, fazer
+  screenshot e substituir o mockup.
+- **Marketing tracking** (GA4, Hotjar) — adiado. Audiência é por convite,
+  funil interno; tracking público faz pouco sentido até abrir.
+- **Bilingue PT/EN** — fora do scope. Decisão BRIEF: PT-only.
+- **Blog / changelog** — futuro, se a Inês quiser publicar updates de
+  conteúdo.
+
+**Setup pendente do user:**
+- `NEXT_PUBLIC_SITE_URL` no `.env.local` e em produção (default
+  `https://biblioteca-shopify.vercel.app`). Afecta `metadataBase`,
+  sitemap, robots e canonical URLs. Sem isto, links absolutos em OG
+  apontam para o default.
+
+---
+
 ## Próximos passos
 
-### Fase 7 — Landing pública (refinements) (próxima)
-
-**Objectivo:** transformar a landing actual em página de marketing rica
-(decisão 9B.iii) — pública mesmo sem self-signup, prepara terreno para
-abertura futura e SEO.
-
-**Plano:**
-1. Hero refinement: maior, com motion subtil, screenshot mockup do app.
-2. Secção "Como funciona" — 3 steps: Inês entrega loja → recebes invite
-   → tens biblioteca para sempre.
-3. Secção "O que vais aprender" — grelha rica com ícones, mais conteúdo
-   que a versão actual.
-4. Secção "Para quem é isto" — bullets do perfil ideal (dono de loja
-   nova, sem experiência em backoffice, etc.).
-5. Prova social — testimonials em cards bento-style. Conteúdo a pedir
-   à Inês.
-6. CTA final: "Não és cliente da Inês? Conhece o serviço dela →"
-   linkando para `inesmorais.pt`.
-7. SEO:
-   - Meta tags + OG image (gerar com `@vercel/og` ou estática)
-   - `app/sitemap.ts` listando todas as rotas públicas
-   - `app/robots.ts`
-   - JSON-LD structured data (Organization, Course?)
-8. FAQ page rica (não só placeholder).
-
-**Decisões pendentes:**
-- Texto definitivo — copy a fechar com a Inês.
-- OG image: design específico (Anton + lime + screenshot da app)?
-
-### Fase 8 — Polish + onboarding integration
+### Fase 8 — Polish + welcome video integration (próxima)
 
 **Objectivo:** detalhe final, garantir mobile/a11y/performance, e integrar
 o vídeo de boas-vindas que a Inês vai gravar.

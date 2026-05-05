@@ -37,7 +37,7 @@ Vercel      ─── deploy
 
 ## Estado actual
 
-Última fase concluída: **Fase 6 — Analytics + Settings + Equipa**.
+Última fase concluída: **Fase 7 — Landing pública**.
 
 Ver detalhe em [PROGRESS.md](./PROGRESS.md). Roadmap completo:
 
@@ -49,8 +49,8 @@ Ver detalhe em [PROGRESS.md](./PROGRESS.md). Roadmap completo:
 ✅ Fase 4  Q&A            Tiptap + dúvidas + anexos + badges
 ✅ Fase 5  Clientes admin Convidar/listar/desactivar via Clerk SDK
 ✅ Fase 6  Analytics+Settings  Cards, top tables, branding, equipa, notice
-⏭️ Fase 7  Landing pública (refinements) (PRÓXIMA)
-⏭️ Fase 8  Polish + welcome video integration
+✅ Fase 7  Landing pública  Hero, secções, FAQ, sitemap, robots, OG image
+⏭️ Fase 8  Polish + welcome video integration (PRÓXIMA)
 ```
 
 ## Como retomar
