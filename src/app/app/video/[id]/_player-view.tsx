@@ -9,6 +9,7 @@ import { ArrowLeft, MessageCircle } from "lucide-react";
 
 import { BunnyPlayer } from "@/components/bunny-player";
 import { VideoCard } from "@/components/video-card";
+import { QuestionThread } from "@/components/question-thread";
 import {
   Tabs,
   TabsContent,
@@ -21,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function VideoPlayerView({ videoId }: { videoId: Id<"videos"> }) {
   const video = useQuery(api.videos.getById, { videoId });
   const related = useQuery(api.videos.listRelated, { videoId, limit: 4 });
+  const counts = useQuery(api.questions.countByVideo, { videoId });
   const markView = useMutation(api.videos.markView);
 
   useEffect(() => {
@@ -97,6 +99,11 @@ export function VideoPlayerView({ videoId }: { videoId: Id<"videos"> }) {
           <TabsTrigger value="questions">
             <MessageCircle className="size-4 mr-1" />
             Dúvidas
+            {counts && counts.open + counts.answered > 0 && (
+              <span className="ml-2 rounded-full bg-foreground px-1.5 py-0.5 text-[10px] leading-none text-background">
+                {counts.open + counts.answered}
+              </span>
+            )}
           </TabsTrigger>
         </TabsList>
         <TabsContent value="description" className="mt-4">
@@ -109,13 +116,7 @@ export function VideoPlayerView({ videoId }: { videoId: Id<"videos"> }) {
           )}
         </TabsContent>
         <TabsContent value="questions" className="mt-4">
-          <div className="rounded-md border-2 border-dashed border-ink/20 bg-muted/30 p-8 text-center text-muted-foreground">
-            <MessageCircle className="mx-auto size-8 mb-3 text-muted-foreground/60" />
-            <p className="font-medium">Dúvidas chegam na Fase 4</p>
-            <p className="mt-1 text-sm">
-              Aqui poderás abrir uma dúvida sobre este vídeo (Tiptap + screenshots).
-            </p>
-          </div>
+          <QuestionThread videoId={videoId} canAsk />
         </TabsContent>
       </Tabs>
 

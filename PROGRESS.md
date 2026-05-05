@@ -212,38 +212,79 @@ listagens por categoria, player, search.
 
 ---
 
-## Próximos passos
-
-### Fase 4 — Q&A com Tiptap (próxima)
+## Fase 4 — Q&A com Tiptap (2026-05-05)
 
 **Objectivo:** activar a tab "Dúvidas" no player. Cliente abre dúvida com
-Tiptap editor (texto + screenshots), Inês/equipa responde com Tiptap
-também. One-shot (sem threading), zero email notifications, badges in-app.
+Tiptap (texto + screenshots), Inês/equipa responde com Tiptap, ciclo fecha
+em "resolved". Zero notificações por email — só badges in-app.
 
-**Plano:**
-1. Convex: `convex/questions.ts` (create, listByVideo, listOpenForAdmin,
-   answer, resolve) + `questionAttachments` integration com
-   `ctx.storage.generateUploadUrl()`.
-2. Componente Tiptap: `src/components/tiptap-editor.tsx` com extensões
-   StarterKit + Image + Placeholder. Read-only mode para mostrar resposta.
-3. Upload de imagens: action serverless do Convex que recebe upload URL,
-   cliente faz POST, depois grava `questionAttachments` row com
-   `storageId`.
-4. Tab Dúvidas no player: lista dúvidas abertas pelo user actual, form
-   para nova dúvida, mostrar respostas.
-5. `/admin/duvidas`: inbox com filter `status: "open"`, ordenar por mais
-   recente. Ao clicar, abrir página dedicada com dúvida + form de
-   resposta.
-6. Badges: contadores de dúvidas abertas no admin sidebar e respostas
-   novas no app sidebar.
+**Deliverables:**
 
-**Schema já preparado** em `convex/schema.ts`:
-- `questions`: `videoId`, `askedBy`, `questionContent` (Tiptap JSON
-  serialized), `answeredBy`, `answerContent`, `status` (open/answered/
-  resolved).
-- `questionAttachments`: `questionId`, `storageId`, `filename`, `isAnswer`.
+*Convex backend:*
+- `convex/questions.ts` — `listByVideo`, `listOpenForStaff` (com filtro
+  open/answered/resolved/all), `getById`, `listMine`, `create`, `answer`,
+  `resolve`, `remove`, `generateUploadUrl`, `unreadCount`, `countByVideo`.
+- Cliente vê apenas as suas próprias dúvidas; staff vê todas.
+- Anexos via `ctx.storage.generateUploadUrl()` + `questionAttachments` row.
 
-### Fase 5 — Clientes (admin)
+*Componentes partilhados:*
+- `src/components/tiptap-editor.tsx` — `<TiptapEditor>` (editable, toolbar
+  brand-styled, image upload integrado) + `<TiptapReadOnly>` (render JSON).
+  StarterKit + Image + Placeholder. Imperative handle (`flush`/`reset`)
+  para o pai obter o conteúdo serializado + lista de anexos.
+- `src/components/question-thread.tsx` — usado no player do cliente.
+- `src/components/admin-nav-badge.tsx` — badge reactivo no sidebar admin.
+- `src/components/client-questions-link.tsx` — link/badge no header cliente.
+
+*Cliente:*
+- `/app/video/[id]` — tab "Dúvidas" agora reactiva: lista, novo form, badges
+  de contagem.
+- `/app/conta` — vista pessoal das próprias dúvidas, ordenadas com
+  "respostas novas" no topo.
+
+*Admin:*
+- `/admin/duvidas` — inbox com filtros por estado, lista a thumbnail-snippet
+  por dúvida, link para detalhe.
+- `/admin/duvidas/[id]` — detalhe da dúvida com TiptapReadOnly da pergunta,
+  formulário de resposta com TiptapEditor + anexos, botões de fecho/apagar.
+- Sidebar admin: badge a mostrar contagem de dúvidas em aberto.
+
+**Decisões técnicas chave:**
+- **Conteúdo Tiptap como JSON serializado** (string) em Convex, não como
+  schema validado. Flexibilidade total se um dia adicionarmos extensões.
+- **Imagens via Convex File Storage**, não Bunny — Bunny só serve vídeo.
+  Cliente faz upload directo ao URL pré-assinado, depois grava `storageId`
+  em `questionAttachments`. URLs de leitura resolvidos server-side em
+  `loadAttachments` (não persistir URL — pode expirar).
+- **`useImperativeHandle`** no `TiptapEditor` para evitar mutação de ref
+  durante o render (anti-pattern). Pai chama `editorRef.current.flush()`
+  no submit para obter `{ content, attachments }`.
+- **Status workflow:** `open` (criada) → `answered` (staff respondeu) →
+  `resolved` (fechada por staff ou autor). Sem threading — uma resposta
+  por dúvida (decisão BRIEF 8A.i).
+- **Badges são reactivos via `useQuery(api.questions.unreadCount)`** —
+  staff vê dúvidas em aberto, cliente vê respostas novas. Mesma query,
+  semântica diferente baseada no `user.role`.
+- **Snippet em listas** usa parser local de Tiptap JSON (`extractTextSnippet`)
+  para evitar montar editores read-only em listagens longas.
+- **Cliente não pode abrir dúvida em vídeos não publicados** — guardrail
+  na mutation `create`. Staff pode (para teste interno).
+- **`remove` mutation apaga os ficheiros do storage** (`ctx.storage.delete`)
+  antes de apagar as rows — evita órfãos. `videos.remove` cascade já
+  apagava as rows, mas faltava limpar o storage; ficou para iteração
+  futura (decisão: dúvidas órfãs raras vs. complexidade).
+
+**Pendente / decisões adiadas:**
+- Notificação à Inês de nova dúvida — adiada (decisão BRIEF 9A.i: zero
+  notificações). Se aparecer fricção real, abrir webhook a Slack ou email
+  num futuro.
+- Markdown export das dúvidas — não pedido.
+
+---
+
+## Próximos passos
+
+### Fase 5 — Clientes (admin) (próxima)
 
 **Objectivo:** dar à Inês a UI para convidar clientes quando entrega uma loja,
 ver quem está activo, e desactivar acesso quando necessário.

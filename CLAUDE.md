@@ -37,7 +37,7 @@ Vercel      ─── deploy
 
 ## Estado actual
 
-Última fase concluída: **Fase 3 — Cliente: Catálogo & Player**.
+Última fase concluída: **Fase 4 — Q&A com Tiptap**.
 
 Ver detalhe em [PROGRESS.md](./PROGRESS.md). Roadmap completo:
 
@@ -46,8 +46,8 @@ Ver detalhe em [PROGRESS.md](./PROGRESS.md). Roadmap completo:
 ✅ Fase 1  Auth & Roles   Clerk + Convex sync + role guards
 ✅ Fase 2  Admin CRUD     Vídeos + Tags
 ✅ Fase 3  Cliente UX     Catálogo + Player + Search + Related
-⏭️ Fase 4  Q&A            Tiptap + dúvidas + anexos + badges (PRÓXIMA)
-⏭️ Fase 5  Clientes admin Convidar/listar/desativar
+✅ Fase 4  Q&A            Tiptap + dúvidas + anexos + badges
+⏭️ Fase 5  Clientes admin Convidar/listar/desativar (PRÓXIMA)
 ⏭️ Fase 6  Analytics + Settings
 ⏭️ Fase 7  Landing pública (refinements)
 ⏭️ Fase 8  Polish + welcome video integration

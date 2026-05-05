@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
 } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
+import { UnreadBadge } from "@/components/admin-nav-badge";
 
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, adminOnly: false },
@@ -57,6 +58,7 @@ export default async function AdminLayout({
             >
               <item.icon className="size-4" />
               {item.label}
+              {item.href === "/admin/duvidas" && <UnreadBadge />}
             </Link>
           ))}
         </nav>

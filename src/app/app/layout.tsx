@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { UserButton } from "@clerk/nextjs";
 import { requireUser } from "@/lib/auth";
+import { ClientQuestionsLink } from "@/components/client-questions-link";
 
 export default async function ClientLayout({
   children,
@@ -26,14 +27,17 @@ export default async function ClientLayout({
               <span>Pesquisar vídeos…</span>
             </Link>
           </div>
-          <UserButton
-            appearance={{
-              elements: {
-                avatarBox:
-                  "size-10 border-2 border-ink/15 hover:border-ink/30 transition",
-              },
-            }}
-          />
+          <div className="flex items-center gap-2">
+            <ClientQuestionsLink />
+            <UserButton
+              appearance={{
+                elements: {
+                  avatarBox:
+                    "size-10 border-2 border-ink/15 hover:border-ink/30 transition",
+                },
+              }}
+            />
+          </div>
         </div>
       </header>
       <main className="flex-1">{children}</main>
