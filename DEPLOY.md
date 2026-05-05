@@ -29,6 +29,12 @@ O deployment actual é **`anonymous-biblioteca-shopify`** local em
 para o cloud deployment `benevolent-mole-630.eu-west-1.convex.cloud`
 que já tens registado no Convex.
 
+**Importante:** o build script já está configurado para correr
+`convex deploy --cmd 'next build'` na Vercel. Para isso funcionar,
+a Vercel precisa de um **CONVEX_DEPLOY_KEY** (gerado uma vez no Convex
+dashboard). Sem isto, o build falha com "Module not found:
+convex/_generated/api" porque `_generated/` é gitignored.
+
 ```bash
 cd /Users/andrebarbosa/biblioteca-shopify
 
@@ -49,6 +55,10 @@ npx convex env set CLERK_JWT_ISSUER_DOMAIN https://renewed-werewolf-7.clerk.acco
 # Vais precisar disto na fase 5 (convites por Clerk SDK):
 npx convex env set CLERK_SECRET_KEY <sk_test_da_clerk>
 npx convex env set SITE_URL https://biblioteca-shopify.vercel.app
+
+# 1.5 Gerar CONVEX_DEPLOY_KEY para a Vercel
+# Convex dashboard → Settings → URL & Deploy Key → "Generate Production Deploy Key"
+# Guarda o valor — precisas dele na fase 5.
 ```
 
 **Confirmação:** `grep CONVEX_DEPLOYMENT .env.local` deve mostrar
@@ -127,6 +137,15 @@ chmod +x scripts/push-vercel-env.sh
 ./scripts/push-vercel-env.sh
 ```
 
+**Adicionar manualmente o CONVEX_DEPLOY_KEY** (gerado na fase 1.5):
+
+```bash
+vercel env add CONVEX_DEPLOY_KEY production
+# cola o valor, escolhe production
+vercel env add CONVEX_DEPLOY_KEY preview
+# cola o mesmo valor (ou usa um preview deploy key separado)
+```
+
 Verifica:
 
 ```bash
@@ -134,8 +153,15 @@ vercel env ls production
 vercel env ls preview
 ```
 
-Deve listar todas as keys excepto `CONVEX_DEPLOYMENT` (esta fica só
-para dev local — o frontend lê só `NEXT_PUBLIC_CONVEX_URL`).
+Deve listar todas as keys (incluindo `CONVEX_DEPLOY_KEY`) excepto
+`CONVEX_DEPLOYMENT` (esta fica só para dev local — o frontend lê só
+`NEXT_PUBLIC_CONVEX_URL`).
+
+> **Como funciona o build na Vercel:** o script `npm run build` corre
+> `convex deploy --cmd 'next build'`. Primeiro, faz push do schema e
+> funções para o Convex deployment cloud (regenerando `_generated/`),
+> depois corre `next build`. É por isso que `_generated/` pode ficar
+> gitignored — é regenerado em cada CI build.
 
 ---
 

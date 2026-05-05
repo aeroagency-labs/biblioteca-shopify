@@ -202,7 +202,9 @@ biblioteca-shopify/
 6. **Convex `_generated/` é gitignored**. Tem de ser regenerado com
    `npx convex dev` em qualquer máquina nova. Sem isto, a build de Next
    falha porque `import { api } from "../../convex/_generated/api"` não
-   resolve.
+   resolve. Em **Vercel CI**, o `npm run build` corre
+   `convex deploy --cmd 'next build'` que regenera `_generated/` antes
+   do `next build` — requer `CONVEX_DEPLOY_KEY` no env Vercel.
 
 7. **Convex deployment está em modo "anonymous local"** (`127.0.0.1:3210`)
    nesta máquina porque o user nunca correu `npx convex login`. Para
