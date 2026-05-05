@@ -155,3 +155,84 @@ export const list = query({
     return await ctx.db.query("users").collect();
   },
 });
+
+/**
+ * Admin: lista clientes (role=client) enriquecida com:
+ * - viewsLast30d  — contagem de videoViews na janela
+ * - openQuestions — dúvidas abertas pelo user ainda em aberto/respondidas
+ *
+ * Usado na tabela de `/admin/clientes`.
+ */
+export const listClientsWithActivity = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return [];
+
+    const caller = await ctx.db
+      .query("users")
+      .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
+      .first();
+
+    if (!caller || caller.role !== "admin") return [];
+
+    const clients = await ctx.db
+      .query("users")
+      .withIndex("by_role", (q) => q.eq("role", "client"))
+      .collect();
+
+    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+
+    return Promise.all(
+      clients.map(async (u) => {
+        const views = await ctx.db
+          .query("videoViews")
+          .withIndex("by_user", (q) => q.eq("userId", u._id))
+          .collect();
+        const recentViews = views.filter((v) => v.viewedAt >= cutoff).length;
+
+        const questions = await ctx.db
+          .query("questions")
+          .withIndex("by_user", (q) => q.eq("askedBy", u._id))
+          .collect();
+        const openQuestions = questions.filter(
+          (q) => q.status !== "resolved",
+        ).length;
+
+        return {
+          ...u,
+          viewsLast30d: recentViews,
+          totalViews: views.length,
+          openQuestions,
+        };
+      }),
+    );
+  },
+});
+
+/**
+ * Lista equipa (role admin/editor). Usada em /admin/equipa (Fase 6).
+ * Já útil para diferenciar staff dos clientes em listagens.
+ */
+export const listStaff = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return [];
+    const caller = await ctx.db
+      .query("users")
+      .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
+      .first();
+    if (!caller || caller.role !== "admin") return [];
+
+    const admins = await ctx.db
+      .query("users")
+      .withIndex("by_role", (q) => q.eq("role", "admin"))
+      .collect();
+    const editors = await ctx.db
+      .query("users")
+      .withIndex("by_role", (q) => q.eq("role", "editor"))
+      .collect();
+    return [...admins, ...editors];
+  },
+});

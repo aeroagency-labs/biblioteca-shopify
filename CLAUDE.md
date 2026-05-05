@@ -37,7 +37,7 @@ Vercel      ─── deploy
 
 ## Estado actual
 
-Última fase concluída: **Fase 4 — Q&A com Tiptap**.
+Última fase concluída: **Fase 5 — Clientes (admin)**.
 
 Ver detalhe em [PROGRESS.md](./PROGRESS.md). Roadmap completo:
 
@@ -47,8 +47,8 @@ Ver detalhe em [PROGRESS.md](./PROGRESS.md). Roadmap completo:
 ✅ Fase 2  Admin CRUD     Vídeos + Tags
 ✅ Fase 3  Cliente UX     Catálogo + Player + Search + Related
 ✅ Fase 4  Q&A            Tiptap + dúvidas + anexos + badges
-⏭️ Fase 5  Clientes admin Convidar/listar/desativar (PRÓXIMA)
-⏭️ Fase 6  Analytics + Settings
+✅ Fase 5  Clientes admin Convidar/listar/desactivar via Clerk SDK
+⏭️ Fase 6  Analytics + Settings (PRÓXIMA)
 ⏭️ Fase 7  Landing pública (refinements)
 ⏭️ Fase 8  Polish + welcome video integration
 ```

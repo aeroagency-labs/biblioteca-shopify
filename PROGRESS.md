@@ -282,38 +282,68 @@ em "resolved". Zero notificações por email — só badges in-app.
 
 ---
 
+## Fase 5 — Clientes (admin) (2026-05-05)
+
+**Objectivo:** dar à Inês UI completa para convidar clientes, ver actividade,
+e desactivar/reactivar acessos. Convites enviados via Clerk Backend SDK.
+
+**Deliverables:**
+
+*Convex:*
+- `convex/usersAdmin.ts` (com `"use node"`) — actions que tocam Clerk:
+  - `invite(email, role?)` — `clerk.invitations.createInvitation`. Role
+    vai em `publicMetadata.role`; quando o user aceita e faz login, o JWT
+    inclui o claim e o `upsertFromIdentity` cria a row.
+  - `listPendingInvitations()` — fetch on-demand do Clerk.
+  - `revokeInvitation(id)`.
+- `convex/users.ts`:
+  - `listClientsWithActivity` — clientes (role=client) com `viewsLast30d`,
+    `totalViews`, `openQuestions` pré-computados.
+  - `listStaff` — admin/editor (já agora, para Fase 6 / equipa).
+
+*Admin UI (`/admin/clientes`):*
+- Tabela com Cliente (nome+email), última visita relativa, vistas (30d /
+  total), dúvidas em aberto, estado, acção de desactivar/reactivar com
+  alert dialog.
+- Dialog "Convidar cliente" com email validado por zod, exibe link directo
+  caso o email automático falhe (copy to clipboard).
+- Secção "Convites pendentes" — load on-demand (consulta Clerk), revogar
+  inline com optimistic update local.
+
+**Decisões técnicas chave:**
+- **Sem pre-create da row local** — confiamos no `upsertFromIdentity` do
+  lazy sync para criar a row quando o cliente faz login pela primeira vez.
+  Mais simples, evita drift.
+- **Role passado via `publicMetadata`** no momento do convite, não depois.
+  Inês pode promover um cliente a editor mais tarde via `users.setRole`.
+- **Action vs mutation:** Clerk SDK precisa de Node runtime → action com
+  `"use node"`. Auth check via `ctx.runQuery(api.users.current)` (auth é
+  propagada).
+- **Pending invitations live no Clerk** — não duplicámos em Convex. Trade-off:
+  a lista não é reactiva; carrega-se sob demanda. Vantagem: source of truth
+  é único. Para volumes pequenos (1 Inês a convidar), aceitável.
+- **`ctx: ActionCtx` em vez de assinatura à mão** — evita os erros de
+  contravariância do `runQuery` typing (lição apreendida ao primeiro build).
+
+**Pendente / decisões adiadas:**
+- **Webhook handler `clerk.user.deleted`** (em `src/app/api/webhooks/clerk/`)
+  — adiado porque o caso de uso é raro: Inês pode desactivar via UI.
+  Se um user for apagado directamente no Clerk dashboard, a row local fica
+  órfã (sem Clerk session) mas inerte. Aceitável para v1.
+- **Email reminders** de convites não aceites — fora do scope.
+- **Bulk invite** (paste lista de emails) — fora do scope, esperar uso real.
+
+**Setup pendente do user (para a action funcionar):**
+- `npx convex env set CLERK_SECRET_KEY sk_test_xxx` — sem isto, a action
+  `invite` lança erro explícito ao primeiro convite.
+- `npx convex env set SITE_URL https://biblioteca-shopify.vercel.app` —
+  redirect URL para o link de aceitação. Default é `localhost:3000/sign-in`.
+
+---
+
 ## Próximos passos
 
-### Fase 5 — Clientes (admin) (próxima)
-
-**Objectivo:** dar à Inês a UI para convidar clientes quando entrega uma loja,
-ver quem está activo, e desactivar acesso quando necessário.
-
-**Plano:**
-1. Convex `users.invite` mutation (admin only): chama Clerk Backend SDK
-   (`@clerk/backend`) para `users.createUser` ou enviar invite link.
-   Necessita `CLERK_SECRET_KEY` em Convex env (action, não mutation —
-   Convex actions correm com Node runtime e podem chamar APIs externas).
-2. `/admin/clientes` UI:
-   - Tabela com email, nome, role badge, last seen relativo
-   ("há 2 dias"), número de vídeos vistos, status (activo/desactivado).
-   - Botão **Convidar** abre dialog com email + nome opcional. Envia
-     invite via Clerk (email automático).
-   - Botão **Desactivar** (alert dialog confirm) → `users.setActive`.
-3. (Opcional) Webhook handler em `src/app/api/webhooks/clerk/route.ts`
-   para sincronizar deletes (se um user for apagado no Clerk dashboard).
-   Usa `svix` para verificar signature. Já temos `svix` instalado desde
-   Fase 1.
-4. Activity calculation: query `videoViews.by_user` para contar últimos
-   30 dias, juntar com `users.lastSeenAt`.
-
-**Decisões pendentes:**
-- Forma do invite: link de magic-link (Clerk default) vs. password definida
-  pela Inês? Default magic-link recomendado.
-- Notificação à Inês quando cliente activa conta? Contradiz decisão 9A.i
-  (notificações mínimas) — provavelmente não.
-
-### Fase 6 — Analytics + Settings
+### Fase 6 — Analytics + Settings (próxima)
 
 **Objectivo:** dashboard de analytics para a Inês perceber o que funciona, e
 área de configurações para gerir branding/destaques.
