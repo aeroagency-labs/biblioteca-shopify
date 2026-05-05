@@ -3,6 +3,7 @@ import { Search } from "lucide-react";
 import { UserButton } from "@clerk/nextjs";
 import { requireUser } from "@/lib/auth";
 import { ClientQuestionsLink } from "@/components/client-questions-link";
+import { NoticeBanner } from "@/components/notice-banner";
 
 export default async function ClientLayout({
   children,
@@ -13,6 +14,7 @@ export default async function ClientLayout({
 
   return (
     <div className="flex min-h-screen flex-col">
+      <NoticeBanner />
       <header className="sticky top-0 z-40 border-b-2 border-ink/10 bg-background/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <Link href="/app" className="font-display text-xl tracking-wide">

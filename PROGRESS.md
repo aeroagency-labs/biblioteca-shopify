@@ -341,40 +341,72 @@ e desactivar/reactivar acessos. Convites enviados via Clerk Backend SDK.
 
 ---
 
+## Fase 6 — Analytics + Settings + Equipa (2026-05-05)
+
+**Objectivo:** dar à Inês visibilidade do que está a funcionar, controlo
+sobre branding/avisos, e UI para gerir a equipa de editores.
+
+**Deliverables:**
+
+*Convex:*
+- `convex/analytics.ts` — `summary` (cards: vistas 7d, dúvidas a fechar,
+  clientes activos 7d, vídeos publicados, total clientes), `topVideos`,
+  `videosWithOpenQuestions`, `recentlyActiveClients`. Todas admin-only soft
+  (devolvem shapes vazios para não-admin).
+- `convex/settings.ts` — key/value generic store: `get`, `getMany`, `set`,
+  `remove`. Read aberto a authenticated; write admin-only.
+
+*Admin UI:*
+- `/admin/analytics` — 4 stat cards + 3 cards-tabela (top vídeos, vídeos
+  com mais dúvidas, clientes mais activos 30d). Sem charts em v1 (decisão:
+  números crus suficientes para 1 admin a operar a plataforma).
+- `/admin/configuracoes` — secções:
+  - Vídeo de boas-vindas: Select sobre vídeos publicados, integra com
+    `videos.update` (a lógica de unique-welcome já existe na mutation).
+  - Branding: cor de destaque (CSS livre) + tagline.
+  - Aviso global: textarea que publica/limpa banner global a clientes.
+- `/admin/equipa` — tabela com admin/editor, badge de role, promover
+  (editor→admin) ou despromover (admin→editor), desactivar/reactivar.
+  Dialog "Convidar editor" reutiliza `usersAdmin.invite` com `role: "editor"`.
+
+*Cliente:*
+- `src/components/notice-banner.tsx` — banner reactivo no `/app` layout
+  que mostra `app.notice` quando definido. Sticky neon strip.
+
+**Decisões técnicas chave:**
+- **Sem charts em v1.** Stat cards + tables são suficientes para Inês
+  detectar sinal. Bibliotecas de charts adicionam bundle weight para
+  pouco valor a 1 admin / 30 vídeos. Reabrir se houver pedido real.
+- **Settings como key/value flexível** (`v.any()`) — evita migrações
+  cada vez que adicionamos uma config nova. Read query é authenticated
+  (não pública) porque os clientes precisam de ver branding/notice.
+- **Welcome video gerido em duas peças**: a fonte de verdade é o flag
+  `isWelcome` em `videos`, e a UI de configurações é só um atalho que
+  faz `videos.update`. Toda a lógica de "marcar este desmarca os outros"
+  já vivia no mutation.
+- **Notice banner usa `useQuery(settings.get)`** — reactivo. Se a Inês
+  publicar um aviso, todos os clientes online vêem em < 1s.
+- **Promote/demote** usa `users.setRole` que já existia desde Fase 1.
+  O único cuidado: o role só muda no Convex; o JWT do user só reflecte
+  após reload (Clerk metadata é a fonte). Documentado no AlertDialog.
+
+**Pendente / decisões adiadas:**
+- **Logo upload** (Convex File Storage) — adiado. Inês usa o logo embutido
+  no header por agora (`BIBLIOTECA<span>SHOPIFY</span>`). Se um dia quiser
+  branding completo, adicionar como `brand.logoUrl`.
+- **Charts** — adiados.
+- **Sparklines de vistas por dia** — adiados; precisa de timeseries
+  agregado, e os dados ainda são pequenos.
+- **Sync de role com Clerk metadata** — quando Inês promove um editor,
+  o role local muda mas o Clerk metadata fica desactualizado. Em prática
+  pouco importante (auth gate é por JWT) mas é tecnicamente inconsistente.
+  Resolver com webhook bidireccional numa futura fase de polish.
+
+---
+
 ## Próximos passos
 
-### Fase 6 — Analytics + Settings (próxima)
-
-**Objectivo:** dashboard de analytics para a Inês perceber o que funciona, e
-área de configurações para gerir branding/destaques.
-
-**Plano:**
-1. Convex `analytics.ts`:
-   - `topVideos` — agrupa `videoViews` por `videoId`, ordena desc, top 10
-   - `activeClients` — users com views nos últimos 7d
-   - `videosWithMostQuestions` — agrupa `questions` por `videoId`,
-     filtra status `open`/`answered`
-2. `/admin/analytics` UI:
-   - 3 cards de estatísticas no topo (total views 7d, dúvidas pendentes,
-     clientes activos)
-   - Tabelas top vídeos / clientes activos / vídeos confusos
-   - Charts simples (sparklines) — usar shadcn `chart` ou recharts
-3. `/admin/configuracoes` UI:
-   - **Página inicial:** dropdown para escolher welcome video (atalho para
-     `videos.update isWelcome`)
-   - **Branding:** placeholder com cor + logo upload (via Convex File
-     Storage). Aplicado no header como CSS var.
-   - **Settings table** já existe no schema (`key/value/updatedBy`).
-4. (Opcional) `/admin/equipa` para Fase 6 ou separado:
-   - Convidar editor (email + role=editor)
-   - Listar equipa
-   - Mudar role / remover
-
-**Decisões pendentes:**
-- Frequência de analytics — real-time (Convex reactive) ou snapshot
-  diário cached? Para v1, real-time via `useQuery` é suficiente.
-
-### Fase 7 — Landing pública (refinements)
+### Fase 7 — Landing pública (refinements) (próxima)
 
 **Objectivo:** transformar a landing actual em página de marketing rica
 (decisão 9B.iii) — pública mesmo sem self-signup, prepara terreno para
