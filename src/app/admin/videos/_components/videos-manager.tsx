@@ -112,6 +112,7 @@ export function VideosManager() {
                         size="icon"
                         variant="ghost"
                         onClick={() => setEditing(video)}
+                        aria-label={`Editar ${video.title}`}
                       >
                         <Pencil className="size-4" />
                       </Button>
@@ -120,6 +121,7 @@ export function VideosManager() {
                         variant="ghost"
                         className="text-destructive hover:text-destructive"
                         onClick={() => setDeleting(video)}
+                        aria-label={`Apagar ${video.title}`}
                       >
                         <Trash2 className="size-4" />
                       </Button>

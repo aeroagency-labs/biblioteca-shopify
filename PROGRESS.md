@@ -484,37 +484,87 @@ para SEO e para o caso da Inês querer abrir parcialmente o acesso.
 
 ---
 
-## Próximos passos
+## Fase 8 — Polish (2026-05-05)
 
-### Fase 8 — Polish + welcome video integration (próxima)
+**Objectivo:** preparar a app para uso real — mobile responsivo no admin,
+loading/error states, acessibilidade e empty states robustos. O welcome
+video real fica para a Inês gravar quando estiver pronto.
 
-**Objectivo:** detalhe final, garantir mobile/a11y/performance, e integrar
-o vídeo de boas-vindas que a Inês vai gravar.
+**Deliverables:**
 
-**Plano:**
-1. **Welcome video real:** Inês grava vídeo curto (2-3 min) a apresentar
-   a plataforma; sobe ao Bunny; cria entrada em `/admin/videos` marcada
-   `isWelcome: true`. Card na homepage do cliente passa a ter o vídeo
-   real (em vez de fallback).
-2. **Mobile responsive audit:**
-   - Admin tables — adaptar para cards em viewport pequeno
-   - Sidebar admin — sheet mobile (já temos `sheet` shadcn)
-   - Player page — controlos de tabs em mobile
-3. **A11y audit:**
-   - Keyboard navigation completa
-   - Focus rings visíveis (já temos `--ring: neon`)
-   - Aria-labels em ícones-only buttons
-   - Contraste — verificar combinações com brand colors
-4. **Performance audit:**
-   - Lighthouse score pages chave
-   - Optimizar imagens (já usamos `next/image`)
-   - Bundle size — analisar com `next build` analyze
-5. **Empty states em todas as áreas admin** (já parcial).
-6. **Error boundaries** em páginas críticas.
-7. **Loading.tsx** estratégicos.
+*Mobile admin:*
+- `src/components/admin-sidebar.tsx` — extrai sidebar para client component
+  com versão desktop fixa e mobile via `Sheet` shadcn (hamburger no header).
+  Highlight da rota activa via `usePathname` e `aria-current`.
+- `/admin/layout.tsx` simplificado — usa os componentes novos, padding
+  responsivo (`px-4 py-6 md:px-8 md:py-8`).
 
-**Decisões pendentes:**
-- Quando este momento acontece (depende da gravação do welcome video).
+*Loading + error:*
+- `src/app/loading.tsx` — fallback global com spinner.
+- `src/app/error.tsx` — root error boundary com `reset()`, link de email
+  para a Inês, error digest visível para debug.
+- `src/app/not-found.tsx` — 404 brand-styled.
+- `src/app/admin/loading.tsx` e `src/app/app/loading.tsx` — skeletons
+  específicos para a área respectiva.
+
+*A11y:*
+- `aria-label` em todos os botões só com ícone:
+  - Admin tags: subir, descer, editar, apagar (com nome da tag).
+  - Admin vídeos: editar, apagar (com título do vídeo).
+  - Admin clientes: copiar link de convite.
+  - Admin sidebar mobile: "Abrir menu".
+- Tabelas mantêm overflow-x-auto para scroll horizontal limpo em mobile.
+
+*Player mobile:*
+- Padding responsivo (`px-4 md:px-6`) na página do vídeo.
+
+**Decisões técnicas chave:**
+- **Sheet em vez de drawer custom** — shadcn `Sheet` já tinha sido adicionado
+  na Fase 0 e tem o pattern certo para sidebar mobile.
+- **Tabelas continuam tabelas em mobile** (não cards) — o overflow horizontal
+  é OK para o número de colunas que temos, e Inês prefere consistência entre
+  desktop/mobile na admin. Reabrir se houver pedido real.
+- **`error.tsx` com email para Inês** — melhor UX do que stack trace genérico;
+  o digest dá-lhe info se Sentry/etc for adicionado depois.
+- **Não adicionei Suspense boundaries internas** — `useQuery` do Convex já
+  trata loading state com skeletons em cada client component. Route-level
+  `loading.tsx` cobre o caso de transition entre rotas.
+- **Mobile audit ficou em "respondeu suficientemente"** — não fiz card
+  variants das tabelas porque o uso real (Inês operando à secretária) não o
+  justifica. Documentado caso mude.
+
+**Pendente / decisões adiadas:**
+- **Welcome video real** — bloqueado por gravação da Inês. Quando estiver
+  pronto: upload ao Bunny, criar entrada em `/admin/videos` com
+  `isWelcome: true`. O fallback "Bem-vindo à tua biblioteca" desaparece
+  automaticamente.
+- **Lighthouse audit / bundle analyze** — fazer após primeiro deploy real
+  com NEXT_PUBLIC_SITE_URL definido. Mais valor com produção real do que
+  com localhost.
+- **Empty states em rotas admin stub** (analytics quando não há dados, etc.)
+  — já cobertos com mensagens "Sem visualizações ainda", "Sem dúvidas em
+  aberto", etc. nas Fases 4-6.
+- **Sentry / observability** — fora do scope. Próximo passo natural após
+  primeiro deploy.
+
+---
+
+## Roadmap
+
+```
+✅ Fase 0  Scaffold       Next.js + Tailwind + shadcn + design tokens
+✅ Fase 1  Auth & Roles   Clerk + Convex sync + role guards
+✅ Fase 2  Admin CRUD     Vídeos + Tags
+✅ Fase 3  Cliente UX     Catálogo + Player + Search + Related
+✅ Fase 4  Q&A            Tiptap + dúvidas + anexos + badges
+✅ Fase 5  Clientes admin Convidar/listar/desactivar via Clerk SDK
+✅ Fase 6  Analytics+Settings  Cards, top tables, branding, equipa, notice
+✅ Fase 7  Landing pública  Hero, secções, FAQ, sitemap, robots, OG image
+✅ Fase 8  Polish          Mobile admin, loading/error, a11y, padding
+```
+
+A construção do MVP terminou. Próximas pedras: deploy, Inês recolher
+testimonials/welcome video, e iterar com tracking real de uso.
 
 ---
 

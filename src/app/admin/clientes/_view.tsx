@@ -332,6 +332,7 @@ function InviteDialog() {
               <Button
                 size="sm"
                 variant="outline"
+                aria-label="Copiar link"
                 onClick={() => {
                   navigator.clipboard.writeText(lastInviteUrl);
                   toast.success("Link copiado");

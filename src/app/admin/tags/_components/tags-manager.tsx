@@ -103,6 +103,7 @@ export function TagsManager() {
                         variant="ghost"
                         disabled={index === 0}
                         onClick={() => move(index, -1)}
+                        aria-label={`Subir ${tag.name}`}
                       >
                         <ArrowUp className="size-4" />
                       </Button>
@@ -111,6 +112,7 @@ export function TagsManager() {
                         variant="ghost"
                         disabled={index === tags.length - 1}
                         onClick={() => move(index, 1)}
+                        aria-label={`Descer ${tag.name}`}
                       >
                         <ArrowDown className="size-4" />
                       </Button>
@@ -118,6 +120,7 @@ export function TagsManager() {
                         size="icon"
                         variant="ghost"
                         onClick={() => setEditing(tag)}
+                        aria-label={`Editar ${tag.name}`}
                       >
                         <Pencil className="size-4" />
                       </Button>
@@ -126,6 +129,7 @@ export function TagsManager() {
                         variant="ghost"
                         className="text-destructive hover:text-destructive"
                         onClick={() => setDeleting(tag)}
+                        aria-label={`Apagar ${tag.name}`}
                       >
                         <Trash2 className="size-4" />
                       </Button>

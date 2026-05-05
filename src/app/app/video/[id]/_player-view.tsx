@@ -35,7 +35,7 @@ export function VideoPlayerView({ videoId }: { videoId: Id<"videos"> }) {
 
   if (video === undefined) {
     return (
-      <div className="mx-auto max-w-5xl px-6 py-8 space-y-4">
+      <div className="mx-auto max-w-5xl px-4 py-6 md:px-6 md:py-8 space-y-4">
         <Skeleton className="aspect-video w-full rounded-md" />
         <Skeleton className="h-8 w-2/3" />
       </div>
@@ -59,7 +59,7 @@ export function VideoPlayerView({ videoId }: { videoId: Id<"videos"> }) {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-6 md:px-6 md:py-8">
       <Link
         href="/app"
         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
