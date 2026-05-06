@@ -35,8 +35,20 @@ export const upsertFromIdentity = mutation({
       throw new Error("Não autenticado");
     }
 
-    const claims = identity as typeof identity & { role?: unknown };
-    const rawRole = typeof claims.role === "string" ? claims.role : "client";
+    // O JWT template "convex" inclui o claim `metadata` (de
+    // `{{user.public_metadata}}`). O role vive em `metadata.role`.
+    // Fallback: procurar `role` top-level se algum dia o token tiver
+    // outro shape.
+    const claims = identity as typeof identity & {
+      metadata?: { role?: unknown };
+      role?: unknown;
+    };
+    const rawRole =
+      typeof claims.metadata?.role === "string"
+        ? claims.metadata.role
+        : typeof claims.role === "string"
+          ? claims.role
+          : "client";
     const role: "admin" | "editor" | "client" =
       rawRole === "admin" || rawRole === "editor" ? rawRole : "client";
 
