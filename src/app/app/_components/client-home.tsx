@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
-import { Play } from "lucide-react";
+import { ArrowRight, MessageCircle } from "lucide-react";
+import { BunnyPlayer } from "@/components/bunny-player";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function ClientHome() {
@@ -13,42 +14,62 @@ export function ClientHome() {
   return (
     <div className="mx-auto max-w-6xl px-6 py-12">
       {/* Welcome video card */}
-      <section className="rounded-lg border-2 border-ink bg-foreground p-8 text-background shadow-brutal-neon md:p-12">
-        <p className="font-display text-xs uppercase tracking-[0.2em] text-neon">
-          Começa por aqui
-        </p>
-        {welcome === undefined ? (
-          <div className="mt-4 space-y-3">
-            <Skeleton className="h-10 w-3/4 bg-background/20" />
-            <Skeleton className="h-4 w-1/2 bg-background/20" />
-          </div>
-        ) : welcome === null ? (
-          <>
-            <h1 className="mt-4 font-display text-4xl uppercase tracking-tight md:text-5xl">
-              Bem-vindo à tua biblioteca
-            </h1>
-            <p className="mt-3 max-w-xl text-background/80">
-              A Inês ainda não publicou o vídeo de boas-vindas. Explora as
-              categorias abaixo para ver o que está disponível.
-            </p>
-          </>
-        ) : (
-          <>
-            <h1 className="mt-4 font-display text-4xl uppercase tracking-tight md:text-5xl">
+      <section className="rounded-lg border-2 border-ink bg-foreground text-background shadow-brutal-neon overflow-hidden">
+        <div className="px-6 pt-6 md:px-10 md:pt-10">
+          <p className="font-display text-xs uppercase tracking-[0.2em] text-neon">
+            Começa por aqui
+          </p>
+          {welcome === undefined ? (
+            <div className="mt-3 space-y-3">
+              <Skeleton className="h-10 w-3/4 bg-background/20" />
+              <Skeleton className="h-4 w-1/2 bg-background/20" />
+            </div>
+          ) : welcome === null ? (
+            <>
+              <h1 className="mt-3 font-display text-3xl uppercase tracking-tight md:text-4xl">
+                Bem-vindo à tua biblioteca
+              </h1>
+              <p className="mt-3 max-w-xl text-background/80">
+                A Inês ainda não publicou o vídeo de boas-vindas. Explora as
+                categorias abaixo para ver o que está disponível.
+              </p>
+              <div className="mt-6" />
+            </>
+          ) : (
+            <h1 className="mt-3 font-display text-3xl uppercase tracking-tight md:text-4xl">
               {welcome.title}
             </h1>
-            <p className="mt-3 max-w-xl text-background/80">
-              {welcome.description.slice(0, 180)}
-              {welcome.description.length > 180 ? "…" : ""}
-            </p>
-            <Link
-              href={`/app/video/${welcome._id}`}
-              className="mt-6 inline-flex items-center gap-2 rounded-md bg-neon px-5 py-3 font-medium text-ink transition hover:translate-x-[1px] hover:translate-y-[1px]"
-            >
-              <Play className="size-4 fill-ink" />
-              Ver agora
-            </Link>
-          </>
+          )}
+        </div>
+
+        {welcome && (
+          <div className="px-6 pt-6 pb-6 md:px-10 md:pt-8 md:pb-10">
+            <BunnyPlayer
+              libraryId={welcome.bunnyLibraryId}
+              videoId={welcome.bunnyVideoId}
+            />
+            {welcome.description && (
+              <p className="mt-5 max-w-3xl whitespace-pre-line text-background/80 leading-relaxed">
+                {welcome.description}
+              </p>
+            )}
+            <div className="mt-5 flex flex-wrap items-center gap-4 text-sm">
+              <Link
+                href={`/app/video/${welcome._id}`}
+                className="inline-flex items-center gap-1.5 rounded-md bg-neon px-4 py-2 font-medium text-ink transition hover:translate-x-[1px] hover:translate-y-[1px]"
+              >
+                Ver em ecrã cheio
+                <ArrowRight className="size-3.5" />
+              </Link>
+              <Link
+                href={`/app/video/${welcome._id}?tab=questions`}
+                className="inline-flex items-center gap-1.5 text-background/80 hover:text-background underline-offset-4 hover:underline"
+              >
+                <MessageCircle className="size-3.5" />
+                Tens dúvidas? Pergunta aqui.
+              </Link>
+            </div>
+          </div>
         )}
       </section>
 
