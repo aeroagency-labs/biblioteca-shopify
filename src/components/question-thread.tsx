@@ -16,17 +16,28 @@ import {
 } from "@/components/tiptap-editor";
 
 /**
- * Componente cliente — render da thread de dúvidas de um vídeo.
+ * Componente cliente — render da thread de dúvidas.
+ * `videoId` opcional: sem ele, mostra dúvidas gerais (não ligadas a vídeo).
  * Cliente vê só as suas; staff vê todas.
  */
 export function QuestionThread({
   videoId,
   canAsk,
+  emptyHint,
 }: {
-  videoId: Id<"videos">;
+  videoId?: Id<"videos">;
   canAsk: boolean;
+  emptyHint?: string;
 }) {
-  const questions = useQuery(api.questions.listByVideo, { videoId });
+  const byVideo = useQuery(
+    api.questions.listByVideo,
+    videoId ? { videoId } : "skip",
+  );
+  const general = useQuery(
+    api.questions.listGeneral,
+    videoId ? "skip" : {},
+  );
+  const questions = videoId ? byVideo : general;
   const [showForm, setShowForm] = useState(false);
 
   if (questions === undefined) {
@@ -53,7 +64,7 @@ export function QuestionThread({
       )}
 
       {questions.length === 0 ? (
-        <EmptyState />
+        <EmptyState hint={emptyHint} />
       ) : (
         <div className="space-y-4">
           {questions.map((q) => (
@@ -65,14 +76,14 @@ export function QuestionThread({
   );
 }
 
-function EmptyState() {
+function EmptyState({ hint }: { hint?: string }) {
   return (
     <div className="rounded-md border-2 border-dashed border-ink/20 bg-muted/30 p-8 text-center text-muted-foreground">
       <MessageCircle className="mx-auto size-8 mb-3 text-muted-foreground/60" />
       <p className="font-medium">Sem dúvidas ainda</p>
       <p className="mt-1 text-sm">
-        Se algo neste vídeo te baralhou, abre uma dúvida — a Inês ou a equipa
-        respondem assim que possível.
+        {hint ??
+          "Se algo neste vídeo te baralhou, abre uma dúvida — a Inês ou a equipa respondem assim que possível."}
       </p>
     </div>
   );
@@ -82,7 +93,7 @@ function NewQuestionForm({
   videoId,
   onDone,
 }: {
-  videoId: Id<"videos">;
+  videoId?: Id<"videos">;
   onDone: () => void;
 }) {
   const editorRef = useRef<TiptapEditableHandle | null>(null);

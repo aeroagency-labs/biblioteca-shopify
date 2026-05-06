@@ -84,7 +84,7 @@ export function AdminQuestionDetail({
         </h1>
         <p className="text-xs text-muted-foreground">
           {askedAt}
-          {video && (
+          {video ? (
             <>
               {" · "}
               <Link
@@ -95,6 +95,8 @@ export function AdminQuestionDetail({
                 <Video className="size-3" /> {video.title}
               </Link>
             </>
+          ) : (
+            <span className="italic"> · Dúvida geral</span>
           )}
         </p>
       </header>

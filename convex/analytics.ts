@@ -128,6 +128,7 @@ export const videosWithOpenQuestions = query({
     const all = [...openQs, ...answeredQs];
     const byVideo = new Map<Id<"videos">, { open: number; answered: number }>();
     for (const q of all) {
+      if (!q.videoId) continue; // dúvidas gerais não contam aqui
       const e = byVideo.get(q.videoId) ?? { open: 0, answered: 0 };
       if (q.status === "open") e.open += 1;
       else e.answered += 1;

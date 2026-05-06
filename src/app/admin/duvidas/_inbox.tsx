@@ -65,7 +65,11 @@ export function AdminQuestionsInbox() {
                           {q.asker.name ?? q.asker.email}
                         </span>
                         <span>·</span>
-                        <span className="truncate">{q.video.title}</span>
+                        <span className="truncate">
+                          {q.video?.title ?? (
+                            <span className="italic">Dúvida geral</span>
+                          )}
+                        </span>
                       </div>
                       <p className="mt-1.5 line-clamp-2 text-sm text-foreground/80">
                         {snippet}

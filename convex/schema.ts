@@ -104,7 +104,12 @@ export default defineSchema({
    * Conteúdo Tiptap guardado como JSON serializado (string) — flexibilidade total para schema Tiptap.
    */
   questions: defineTable({
-    videoId: v.id("videos"),
+    /**
+     * `videoId` opcional — quando indefinido é uma "dúvida geral"
+     * (não está ligada a um vídeo específico). Útil para perguntas
+     * que aparecem na home.
+     */
+    videoId: v.optional(v.id("videos")),
     askedBy: v.id("users"),
     questionContent: v.string(),
 

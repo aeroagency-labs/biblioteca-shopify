@@ -39,15 +39,17 @@ export function MyQuestionsView() {
           day: "2-digit",
           month: "short",
         });
+        const href = q.video ? `/app/video/${q.video._id}?tab=questions` : "/app";
+        const subtitle = q.video?.title ?? "Dúvida geral";
         return (
           <li key={q._id}>
             <Link
-              href={`/app/video/${q.video._id}?tab=questions`}
+              href={href}
               className="flex items-center justify-between gap-4 rounded-md border-2 border-ink/15 bg-card p-4 transition hover:shadow-brutal-sm"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <span className="truncate">{q.video.title}</span>
+                  <span className="truncate">{subtitle}</span>
                   <span>·</span>
                   <span>{time}</span>
                 </div>

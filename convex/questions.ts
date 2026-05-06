@@ -96,7 +96,7 @@ export const listByVideo = query({
 /**
  * Inbox para staff — dúvidas em aberto (status = "open"), ordenadas das mais
  * antigas (FIFO) para garantir que ninguém fica a aguardar muito tempo.
- * Inclui o vídeo e o autor para listagem.
+ * Inclui o vídeo (ou null para gerais) e o autor para listagem.
  */
 export const listOpenForStaff = query({
   args: {
@@ -127,15 +127,58 @@ export const listOpenForStaff = query({
     return Promise.all(
       rows.map(async (q) => {
         const [video, asker] = await Promise.all([
-          ctx.db.get(q.videoId),
+          q.videoId ? ctx.db.get(q.videoId) : Promise.resolve(null),
           loadAuthor(ctx, q.askedBy),
         ]);
         return {
           ...q,
-          video: video
-            ? { _id: video._id, title: video.title }
-            : { _id: q.videoId, title: "(vídeo apagado)" },
+          video: !q.videoId
+            ? null
+            : video
+              ? { _id: video._id, title: video.title }
+              : { _id: q.videoId, title: "(vídeo apagado)" },
           asker: asker ?? { name: null, email: "?", avatarUrl: null },
+        };
+      }),
+    );
+  },
+});
+
+/**
+ * Lista dúvidas gerais (sem `videoId`).
+ * Cliente vê só as suas; staff vê todas.
+ */
+export const listGeneral = query({
+  args: {},
+  handler: async (ctx): Promise<QuestionWithAttachments[]> => {
+    const user = await getCurrentUser(ctx);
+    if (!user) return [];
+
+    const all = await ctx.db
+      .query("questions")
+      .withIndex("by_video", (q) => q.eq("videoId", undefined))
+      .order("desc")
+      .collect();
+
+    const filtered =
+      user.role === "client"
+        ? all.filter((q) => q.askedBy === user._id)
+        : all;
+
+    return Promise.all(
+      filtered.map(async (q): Promise<QuestionWithAttachments> => {
+        const [attachments, asker, answerer] = await Promise.all([
+          loadAttachments(ctx, q._id),
+          loadAuthor(ctx, q.askedBy),
+          q.answeredBy ? loadAuthor(ctx, q.answeredBy) : Promise.resolve(null),
+        ]);
+        return {
+          ...q,
+          attachments,
+          asker: asker ?? { name: null, email: "?", avatarUrl: null },
+          answerer: answerer
+            ? { name: answerer.name, email: answerer.email }
+            : null,
         };
       }),
     );
@@ -158,7 +201,7 @@ export const getById = query({
       loadAttachments(ctx, q._id),
       loadAuthor(ctx, q.askedBy),
       q.answeredBy ? loadAuthor(ctx, q.answeredBy) : Promise.resolve(null),
-      ctx.db.get(q.videoId),
+      q.videoId ? ctx.db.get(q.videoId) : Promise.resolve(null),
     ]);
 
     return {
@@ -176,12 +219,13 @@ export const getById = query({
 
 /**
  * Cliente abre uma dúvida. `questionContent` é Tiptap JSON serializado.
+ * `videoId` opcional — sem este, é uma "dúvida geral" (aparece na home).
  * Anexos são linkados depois via `linkAttachment` (cliente faz upload ao
  * storage URL e regista cada storageId).
  */
 export const create = mutation({
   args: {
-    videoId: v.id("videos"),
+    videoId: v.optional(v.id("videos")),
     questionContent: v.string(),
     attachmentStorageIds: v.optional(v.array(v.id("_storage"))),
     attachmentMeta: v.optional(
@@ -199,10 +243,12 @@ export const create = mutation({
   handler: async (ctx, args) => {
     const user = await getCurrentUserOrThrow(ctx);
 
-    const video = await ctx.db.get(args.videoId);
-    if (!video) throw new Error("Vídeo não encontrado");
-    if (!video.isPublished && user.role === "client") {
-      throw new Error("Não podes abrir dúvidas em vídeos não publicados");
+    if (args.videoId) {
+      const video = await ctx.db.get(args.videoId);
+      if (!video) throw new Error("Vídeo não encontrado");
+      if (!video.isPublished && user.role === "client") {
+        throw new Error("Não podes abrir dúvidas em vídeos não publicados");
+      }
     }
 
     if (!args.questionContent.trim() || args.questionContent.length < 8) {
@@ -396,12 +442,14 @@ export const listMine = query({
 
     return Promise.all(
       rows.map(async (q) => {
-        const video = await ctx.db.get(q.videoId);
+        const video = q.videoId ? await ctx.db.get(q.videoId) : null;
         return {
           ...q,
-          video: video
-            ? { _id: video._id, title: video.title }
-            : { _id: q.videoId, title: "(vídeo apagado)" },
+          video: !q.videoId
+            ? null
+            : video
+              ? { _id: video._id, title: video.title }
+              : { _id: q.videoId, title: "(vídeo apagado)" },
         };
       }),
     );

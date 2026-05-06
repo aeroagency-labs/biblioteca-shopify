@@ -5,6 +5,7 @@ import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import { BunnyPlayer } from "@/components/bunny-player";
+import { QuestionThread } from "@/components/question-thread";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function ClientHome() {
@@ -71,6 +72,24 @@ export function ClientHome() {
             </div>
           </div>
         )}
+      </section>
+
+      {/* General questions */}
+      <section className="mt-16">
+        <header className="flex items-baseline justify-between gap-4">
+          <h2 className="font-display text-3xl uppercase tracking-tight">
+            Dúvidas gerais
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Não tens de associar a um vídeo específico.
+          </p>
+        </header>
+        <div className="mt-6">
+          <QuestionThread
+            canAsk
+            emptyHint="Tens uma pergunta sobre Shopify ou sobre a tua loja que não cabe num vídeo? Abre uma dúvida geral — a Inês ou a equipa respondem."
+          />
+        </div>
       </section>
 
       {/* Categories */}
