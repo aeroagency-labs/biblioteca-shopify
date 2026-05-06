@@ -169,10 +169,13 @@
    Brutalism utilities
    ============================================================ */
 @utility highlight-neon {
-  /* Inês signature: highlighter mark */
+  /* Inês signature: highlighter mark.
+     Vertical padding via line-height to avoid overlapping linhas
+     adjacentes em headlines com leading apertado. Horizontal padding
+     real para o efeito de marker visível. */
   background-color: var(--neon);
   color: var(--neon-foreground);
-  padding: 0.05em 0.25em;
+  padding: 0 0.25em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
