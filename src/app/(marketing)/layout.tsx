@@ -1,11 +1,15 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ArrowRight } from "lucide-react";
+import { auth } from "@clerk/nextjs/server";
 
-export default function MarketingLayout({
+export default async function MarketingLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const { userId } = await auth();
+  const isAuthed = !!userId;
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 border-b-2 border-ink/10 bg-background/95 backdrop-blur">
@@ -20,12 +24,22 @@ export default function MarketingLayout({
             <Link href="/faq" className="hidden hover:underline sm:inline">
               FAQ
             </Link>
-            <Link
-              href="/sign-in"
-              className="rounded-md bg-foreground px-4 py-2 text-background shadow-brutal-sm transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
-            >
-              Entrar
-            </Link>
+            {isAuthed ? (
+              <Link
+                href="/app"
+                className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-4 py-2 text-background shadow-brutal-sm transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
+              >
+                Ir para a plataforma
+                <ArrowRight className="size-4" />
+              </Link>
+            ) : (
+              <Link
+                href="/sign-in"
+                className="rounded-md bg-foreground px-4 py-2 text-background shadow-brutal-sm transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
+              >
+                Entrar
+              </Link>
+            )}
           </nav>
         </div>
       </header>
