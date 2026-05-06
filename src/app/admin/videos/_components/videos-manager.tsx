@@ -53,6 +53,7 @@ export function VideosManager() {
             thumbnailUrl: picked.thumbnailUrl ?? undefined,
           })
         }
+        onEdit={(video) => setEditing(video)}
       />
 
       <div className="flex justify-end">
