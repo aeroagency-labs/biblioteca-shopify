@@ -55,6 +55,50 @@ export async function getCurrentUser(ctx: QueryCtx | MutationCtx) {
 }
 
 /**
+ * Visibilidade de uma tag para um user específico.
+ * - Tags públicas → visíveis a todos
+ * - Tags privadas → só visíveis a staff E aos clientes em `allowedUserIds`
+ */
+export function isTagVisibleTo(
+  tag: { isPrivate?: boolean; allowedUserIds?: Array<unknown> },
+  user: { _id: unknown; role: Role },
+): boolean {
+  if (user.role === "admin" || user.role === "editor") return true;
+  if (!tag.isPrivate) return true;
+  return (tag.allowedUserIds ?? []).some((id) => id === user._id);
+}
+
+/**
+ * Visibilidade de um vídeo para um user específico.
+ * - Sem tags → visível a todos (default público)
+ * - Tem pelo menos uma tag pública → visível
+ * - Só tags privadas → visível se user estiver em allowedUserIds de pelo
+ *   menos uma delas
+ */
+export async function isVideoVisibleTo(
+  ctx: QueryCtx | MutationCtx,
+  videoId: import("./_generated/dataModel").Id<"videos">,
+  user: { _id: import("./_generated/dataModel").Id<"users">; role: Role },
+): Promise<boolean> {
+  if (user.role === "admin" || user.role === "editor") return true;
+
+  const rels = await ctx.db
+    .query("videoTags")
+    .withIndex("by_video", (q) => q.eq("videoId", videoId))
+    .collect();
+
+  if (rels.length === 0) return true; // sem tags = público
+
+  for (const r of rels) {
+    const tag = await ctx.db.get(r.tagId);
+    if (!tag) continue;
+    if (!tag.isPrivate) return true;
+    if ((tag.allowedUserIds ?? []).includes(user._id)) return true;
+  }
+  return false;
+}
+
+/**
  * Slugify simples para tag.slug.
  */
 export function slugify(text: string): string {

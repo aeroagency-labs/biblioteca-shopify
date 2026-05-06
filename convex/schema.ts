@@ -48,6 +48,12 @@ export default defineSchema({
     color: v.optional(v.string()),
     icon: v.optional(v.string()),
     order: v.number(),
+    /**
+     * Categoria privada — só visível a clientes em `allowedUserIds`.
+     * Default: undefined/false = pública. Staff vê sempre.
+     */
+    isPrivate: v.optional(v.boolean()),
+    allowedUserIds: v.optional(v.array(v.id("users"))),
   })
     .index("by_slug", ["slug"])
     .index("by_order", ["order"]),

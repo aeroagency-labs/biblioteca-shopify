@@ -3,6 +3,7 @@ import { mutation, query } from "./_generated/server";
 import {
   getCurrentUser,
   getCurrentUserOrThrow,
+  isVideoVisibleTo,
   requireAdmin,
 } from "./_helpers";
 import type { Id, Doc } from "./_generated/dataModel";
@@ -29,8 +30,8 @@ export const list = query({
           .collect()
       : await ctx.db.query("videos").order("desc").collect();
 
-    // Buscar tags em batch
-    return Promise.all(
+    // Buscar tags em batch + filtrar por visibilidade do user
+    const enriched = await Promise.all(
       videos.map(async (video) => {
         const relations = await ctx.db
           .query("videoTags")
@@ -39,12 +40,36 @@ export const list = query({
         const tags = await Promise.all(
           relations.map((r) => ctx.db.get(r.tagId)),
         );
-        return {
-          ...video,
-          tags: tags.filter((t): t is Doc<"tags"> => t !== null),
-        };
+        const tagDocs = tags.filter((t): t is Doc<"tags"> => t !== null);
+        return { ...video, tags: tagDocs, _allTags: tagDocs };
       }),
     );
+
+    if (user.role !== "client") {
+      return enriched.map(({ _allTags: _, ...rest }) => rest);
+    }
+
+    // Cliente: filtra vídeos com pelo menos uma tag visível, e
+    // esconde tags privadas alheias da lista exibida.
+    return enriched
+      .filter((v) => {
+        if (v._allTags.length === 0) return true; // sem tags = público
+        return v._allTags.some(
+          (t) =>
+            !t.isPrivate ||
+            (t.allowedUserIds ?? []).includes(user._id),
+        );
+      })
+      .map((v) => ({
+        ...v,
+        tags: v._allTags.filter(
+          (t) =>
+            !t.isPrivate ||
+            (t.allowedUserIds ?? []).includes(user._id),
+        ),
+        _allTags: undefined,
+      }))
+      .map(({ _allTags: _, ...rest }) => rest);
   },
 });
 
@@ -58,15 +83,28 @@ export const getById = query({
     if (!video) return null;
     if (!video.isPublished && user.role === "client") return null;
 
+    if (!(await isVideoVisibleTo(ctx, video._id, user))) return null;
+
     const relations = await ctx.db
       .query("videoTags")
       .withIndex("by_video", (q) => q.eq("videoId", video._id))
       .collect();
     const tags = await Promise.all(relations.map((r) => ctx.db.get(r.tagId)));
+    const tagDocs = tags.filter((t): t is Doc<"tags"> => t !== null);
+
+    // Cliente: esconde tags privadas alheias na lista exibida
+    const visibleTags =
+      user.role === "client"
+        ? tagDocs.filter(
+            (t) =>
+              !t.isPrivate ||
+              (t.allowedUserIds ?? []).includes(user._id),
+          )
+        : tagDocs;
 
     return {
       ...video,
-      tags: tags.filter((t): t is Doc<"tags"> => t !== null),
+      tags: visibleTags,
     };
   },
 });
@@ -77,6 +115,17 @@ export const listByTag = query({
     const user = await getCurrentUser(ctx);
     if (!user) return [];
 
+    // Verifica visibilidade da tag para cliente
+    const tag = await ctx.db.get(args.tagId);
+    if (!tag) return [];
+    if (
+      user.role === "client" &&
+      tag.isPrivate &&
+      !(tag.allowedUserIds ?? []).includes(user._id)
+    ) {
+      return [];
+    }
+
     const relations = await ctx.db
       .query("videoTags")
       .withIndex("by_tag", (q) => q.eq("tagId", args.tagId))
@@ -86,10 +135,20 @@ export const listByTag = query({
       relations.map((r) => ctx.db.get(r.videoId)),
     );
 
-    return videos
+    const filtered = videos
       .filter((v): v is Doc<"videos"> => v !== null)
-      .filter((v) => v.isPublished || user.role !== "client")
-      .sort((a, b) => b._creationTime - a._creationTime);
+      .filter((v) => v.isPublished || user.role !== "client");
+
+    if (user.role !== "client") {
+      return filtered.sort((a, b) => b._creationTime - a._creationTime);
+    }
+
+    // Aplicar visibilidade total (vídeo pode ter outras tags privadas)
+    const visible: Doc<"videos">[] = [];
+    for (const v of filtered) {
+      if (await isVideoVisibleTo(ctx, v._id, user)) visible.push(v);
+    }
+    return visible.sort((a, b) => b._creationTime - a._creationTime);
   },
 });
 
@@ -129,9 +188,21 @@ export const listRelated = query({
       Array.from(candidateIds).map((id) => ctx.db.get(id)),
     );
 
-    return videos
+    const published = videos
       .filter((v): v is Doc<"videos"> => v !== null)
-      .filter((v) => v.isPublished)
+      .filter((v) => v.isPublished);
+
+    if (user.role !== "client") {
+      return published
+        .sort((a, b) => b._creationTime - a._creationTime)
+        .slice(0, limit);
+    }
+
+    const visible: Doc<"videos">[] = [];
+    for (const v of published) {
+      if (await isVideoVisibleTo(ctx, v._id, user)) visible.push(v);
+    }
+    return visible
       .sort((a, b) => b._creationTime - a._creationTime)
       .slice(0, limit);
   },
@@ -146,12 +217,16 @@ export const getWelcome = query({
     const user = await getCurrentUser(ctx);
     if (!user) return null;
 
-    return await ctx.db
+    const welcome = await ctx.db
       .query("videos")
       .withIndex("by_welcome", (q) =>
         q.eq("isWelcome", true).eq("isPublished", true),
       )
       .first();
+    if (!welcome) return null;
+
+    if (!(await isVideoVisibleTo(ctx, welcome._id, user))) return null;
+    return welcome;
   },
 });
 
@@ -166,12 +241,23 @@ export const search = query({
     const trimmed = args.query.trim();
     if (!trimmed) return [];
 
-    return await ctx.db
+    const results = await ctx.db
       .query("videos")
       .withSearchIndex("search_videos", (q) =>
         q.search("title", trimmed).eq("isPublished", true),
       )
-      .take(20);
+      .take(40);
+
+    if (user.role !== "client") return results.slice(0, 20);
+
+    const visible: Doc<"videos">[] = [];
+    for (const v of results) {
+      if (await isVideoVisibleTo(ctx, v._id, user)) {
+        visible.push(v);
+        if (visible.length >= 20) break;
+      }
+    }
+    return visible;
   },
 });
 

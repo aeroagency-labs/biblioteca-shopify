@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../../../convex/_generated/api";
 import type { Doc } from "../../../../../convex/_generated/dataModel";
 import { useState } from "react";
-import { Plus, Pencil, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { Plus, Pencil, Trash2, ArrowUp, ArrowDown, Lock } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -81,7 +81,20 @@ export function TagsManager() {
                   <TableCell className="font-mono text-xs text-muted-foreground">
                     {tag.order}
                   </TableCell>
-                  <TableCell className="font-medium">{tag.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <div className="flex items-center gap-2">
+                      <span>{tag.name}</span>
+                      {tag.isPrivate && (
+                        <span
+                          className="inline-flex items-center gap-1 rounded-full bg-foreground px-2 py-0.5 text-[10px] uppercase tracking-wider text-background"
+                          title={`${tag.allowedUserIds?.length ?? 0} cliente(s) com acesso`}
+                        >
+                          <Lock className="size-2.5" />
+                          Privada · {tag.allowedUserIds?.length ?? 0}
+                        </span>
+                      )}
+                    </div>
+                  </TableCell>
                   <TableCell className="font-mono text-xs text-muted-foreground">
                     {tag.slug}
                   </TableCell>

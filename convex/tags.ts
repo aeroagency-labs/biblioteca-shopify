@@ -1,21 +1,24 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getCurrentUser, requireAdmin, slugify } from "./_helpers";
+import {
+  getCurrentUser,
+  isTagVisibleTo,
+  requireAdmin,
+  slugify,
+} from "./_helpers";
 
 /**
- * Lista todas as tags ordenadas. Acessível a qualquer user autenticado
- * (cliente precisa para ver na homepage; admin precisa para gestão).
+ * Lista todas as tags ordenadas. Acessível a qualquer user autenticado.
+ * Cliente vê apenas tags públicas + privadas onde está em allowedUserIds.
+ * Staff vê todas.
  */
 export const list = query({
   args: {},
   handler: async (ctx) => {
     const user = await getCurrentUser(ctx);
     if (!user) return [];
-    const tags = await ctx.db
-      .query("tags")
-      .withIndex("by_order")
-      .collect();
-    return tags;
+    const tags = await ctx.db.query("tags").withIndex("by_order").collect();
+    return tags.filter((t) => isTagVisibleTo(t, user));
   },
 });
 
@@ -24,10 +27,13 @@ export const getBySlug = query({
   handler: async (ctx, args) => {
     const user = await getCurrentUser(ctx);
     if (!user) return null;
-    return await ctx.db
+    const tag = await ctx.db
       .query("tags")
       .withIndex("by_slug", (q) => q.eq("slug", args.slug))
       .first();
+    if (!tag) return null;
+    if (!isTagVisibleTo(tag, user)) return null;
+    return tag;
   },
 });
 
@@ -36,6 +42,8 @@ export const create = mutation({
     name: v.string(),
     color: v.optional(v.string()),
     icon: v.optional(v.string()),
+    isPrivate: v.optional(v.boolean()),
+    allowedUserIds: v.optional(v.array(v.id("users"))),
   },
   returns: v.id("tags"),
   handler: async (ctx, args) => {
@@ -51,7 +59,11 @@ export const create = mutation({
     if (existing) throw new Error(`Já existe uma tag com slug "${slug}"`);
 
     // Próxima posição = max(order) + 1
-    const last = await ctx.db.query("tags").withIndex("by_order").order("desc").first();
+    const last = await ctx.db
+      .query("tags")
+      .withIndex("by_order")
+      .order("desc")
+      .first();
     const order = (last?.order ?? -1) + 1;
 
     return await ctx.db.insert("tags", {
@@ -60,6 +72,8 @@ export const create = mutation({
       color: args.color,
       icon: args.icon,
       order,
+      isPrivate: args.isPrivate ?? false,
+      allowedUserIds: args.isPrivate ? (args.allowedUserIds ?? []) : undefined,
     });
   },
 });
@@ -70,6 +84,8 @@ export const update = mutation({
     name: v.optional(v.string()),
     color: v.optional(v.string()),
     icon: v.optional(v.string()),
+    isPrivate: v.optional(v.boolean()),
+    allowedUserIds: v.optional(v.array(v.id("users"))),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -95,6 +111,14 @@ export const update = mutation({
     }
     if (args.color !== undefined) patch.color = args.color;
     if (args.icon !== undefined) patch.icon = args.icon;
+    if (args.isPrivate !== undefined) {
+      patch.isPrivate = args.isPrivate;
+      // Limpa allowedUserIds quando passa a pública
+      if (!args.isPrivate) patch.allowedUserIds = undefined;
+    }
+    if (args.allowedUserIds !== undefined) {
+      patch.allowedUserIds = args.allowedUserIds;
+    }
 
     await ctx.db.patch(args.tagId, patch);
     return null;
