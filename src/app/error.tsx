@@ -29,10 +29,10 @@ export default function RootError({
           Houve um erro inesperado. Tenta de novo. Se persistir, fala com a
           Inês ({" "}
           <a
-            href="mailto:ines@inesmorais.pt"
+            href="mailto:ines@inesmorais.com"
             className="underline underline-offset-2"
           >
-            ines@inesmorais.pt
+            ines@inesmorais.com
           </a>{" "}
           ).
         </p>

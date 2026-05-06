@@ -66,7 +66,7 @@ function Hero() {
               <ArrowRight className="size-4" />
             </Link>
             <Link
-              href="https://inesmorais.pt"
+              href="https://inesmorais.com"
               target="_blank"
               className="inline-flex items-center gap-1.5 px-2 py-1 text-sm underline underline-offset-4 hover:text-foreground"
             >
@@ -474,7 +474,7 @@ function FinalCTA() {
             <ArrowRight className="size-4" />
           </Link>
           <Link
-            href="mailto:ines@inesmorais.pt"
+            href="mailto:ines@inesmorais.com"
             className="inline-flex items-center gap-2 px-2 py-1 text-sm text-background/80 underline underline-offset-4 hover:text-background"
           >
             <Mail className="size-3.5" />
@@ -519,12 +519,12 @@ function JsonLd() {
     url: SITE_URL,
     description:
       "Plataforma exclusiva de formação Shopify para clientes da Inês Morais.",
-    sameAs: ["https://inesmorais.pt"],
+    sameAs: ["https://inesmorais.com"],
     founder: {
       "@type": "Person",
       name: "Inês Morais",
       jobTitle: "Shopify Partner & Web Designer",
-      url: "https://inesmorais.pt",
+      url: "https://inesmorais.com",
     },
     inLanguage: "pt-PT",
   };

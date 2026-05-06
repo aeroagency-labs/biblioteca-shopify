@@ -66,7 +66,7 @@ export default function AboutPage() {
           design. Entrega o site, ensina o backoffice, fica disponível.
         </p>
         <Link
-          href="https://inesmorais.pt"
+          href="https://inesmorais.com"
           target="_blank"
           className="mt-5 inline-flex items-center gap-1.5 text-sm underline underline-offset-4"
         >

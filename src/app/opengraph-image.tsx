@@ -126,7 +126,7 @@ export default function OpengraphImage() {
           }}
         >
           <span>biblioteca-shopify</span>
-          <span>inesmorais.pt</span>
+          <span>inesmorais.com</span>
         </div>
       </div>
     ),

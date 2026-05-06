@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     "ecommerce formação",
     "backoffice Shopify",
   ],
-  authors: [{ name: "Inês Morais", url: "https://inesmorais.pt" }],
+  authors: [{ name: "Inês Morais", url: "https://inesmorais.com" }],
   creator: "Inês Morais",
   alternates: { canonical: "/" },
   openGraph: {

@@ -52,7 +52,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Como apago a minha conta?",
-    a: "Envia um email para ines@inesmorais.pt a pedir a remoção. Apagamos o teu acesso e dados pessoais; histórico anonimizado pode permanecer para análise interna.",
+    a: "Envia um email para ines@inesmorais.com a pedir a remoção. Apagamos o teu acesso e dados pessoais; histórico anonimizado pode permanecer para análise interna.",
   },
 ];
 
@@ -96,10 +96,10 @@ export default function FAQPage() {
           Manda email à Inês — responde directamente.
         </p>
         <Link
-          href="mailto:ines@inesmorais.pt"
+          href="mailto:ines@inesmorais.com"
           className="mt-3 inline-flex items-center gap-1.5 text-sm underline underline-offset-4"
         >
-          ines@inesmorais.pt
+          ines@inesmorais.com
         </Link>
       </div>
 

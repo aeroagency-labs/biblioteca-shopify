@@ -73,7 +73,7 @@ export default function MarketingLayout({
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               <li>
                 <Link
-                  href="https://inesmorais.pt"
+                  href="https://inesmorais.com"
                   target="_blank"
                   className="inline-flex items-center gap-1 hover:text-foreground"
                 >
@@ -83,7 +83,7 @@ export default function MarketingLayout({
               </li>
               <li>
                 <Link
-                  href="mailto:ines@inesmorais.pt"
+                  href="mailto:ines@inesmorais.com"
                   className="hover:text-foreground"
                 >
                   Email
