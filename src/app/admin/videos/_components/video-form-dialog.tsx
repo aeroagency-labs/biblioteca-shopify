@@ -52,11 +52,18 @@ type FormData = z.infer<typeof schema>;
 
 const DEFAULT_LIBRARY_ID = process.env.NEXT_PUBLIC_BUNNY_LIBRARY_ID ?? "";
 
+type Prefilled = {
+  bunnyVideoId?: string;
+  title?: string;
+  thumbnailUrl?: string;
+};
+
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   mode: "create" | "edit";
   video?: VideoWithTags | null;
+  prefilled?: Prefilled;
   availableTags: Doc<"tags">[];
 };
 
@@ -65,6 +72,7 @@ export function VideoFormDialog({
   onOpenChange,
   mode,
   video,
+  prefilled,
   availableTags,
 }: Props) {
   const create = useMutation(api.videos.create);
@@ -87,17 +95,17 @@ export function VideoFormDialog({
   useEffect(() => {
     if (open) {
       form.reset({
-        bunnyVideoId: video?.bunnyVideoId ?? "",
+        bunnyVideoId: video?.bunnyVideoId ?? prefilled?.bunnyVideoId ?? "",
         bunnyLibraryId: video?.bunnyLibraryId ?? DEFAULT_LIBRARY_ID,
-        title: video?.title ?? "",
+        title: video?.title ?? prefilled?.title ?? "",
         description: video?.description ?? "",
-        thumbnailUrl: video?.thumbnailUrl ?? "",
+        thumbnailUrl: video?.thumbnailUrl ?? prefilled?.thumbnailUrl ?? "",
         tagIds: video?.tags.map((t) => t._id) ?? [],
         isPublished: video?.isPublished ?? false,
         isWelcome: video?.isWelcome ?? false,
       });
     }
-  }, [open, video, form]);
+  }, [open, video, prefilled, form]);
 
   const onSubmit = async (data: FormData) => {
     try {

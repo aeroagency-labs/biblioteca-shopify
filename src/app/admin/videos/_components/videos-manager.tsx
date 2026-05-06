@@ -19,25 +19,48 @@ import {
 } from "@/components/ui/table";
 import { VideoFormDialog } from "./video-form-dialog";
 import { DeleteVideoDialog } from "./delete-video-dialog";
+import { BunnyPicker } from "./bunny-picker";
 
 type VideoWithTags = Doc<"videos"> & { tags: Doc<"tags">[] };
+
+type Prefilled = {
+  bunnyVideoId?: string;
+  title?: string;
+  thumbnailUrl?: string;
+};
 
 export function VideosManager() {
   const videos = useQuery(api.videos.list, { onlyPublished: false });
   const tags = useQuery(api.tags.list);
 
   const [creating, setCreating] = useState(false);
+  const [prefilled, setPrefilled] = useState<Prefilled | undefined>(undefined);
   const [editing, setEditing] = useState<VideoWithTags | null>(null);
   const [deleting, setDeleting] = useState<VideoWithTags | null>(null);
 
+  function startCreate(prefill?: Prefilled) {
+    setPrefilled(prefill);
+    setCreating(true);
+  }
+
   return (
-    <div className="mt-8 space-y-4">
+    <div className="mt-8 space-y-6">
+      <BunnyPicker
+        onPick={(picked) =>
+          startCreate({
+            bunnyVideoId: picked.bunnyVideoId,
+            title: picked.title,
+            thumbnailUrl: picked.thumbnailUrl ?? undefined,
+          })
+        }
+      />
+
       <div className="flex justify-end">
         <Button
-          onClick={() => setCreating(true)}
+          onClick={() => startCreate()}
           className="rounded-md bg-foreground text-background shadow-brutal-sm hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition"
         >
-          <Plus className="size-4" /> Novo vídeo
+          <Plus className="size-4" /> Novo vídeo (manual)
         </Button>
       </div>
 
@@ -136,8 +159,12 @@ export function VideosManager() {
 
       <VideoFormDialog
         open={creating}
-        onOpenChange={setCreating}
+        onOpenChange={(open) => {
+          setCreating(open);
+          if (!open) setPrefilled(undefined);
+        }}
         mode="create"
+        prefilled={prefilled}
         availableTags={tags ?? []}
       />
       <VideoFormDialog

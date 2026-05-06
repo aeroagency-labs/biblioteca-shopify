@@ -10,6 +10,8 @@
 
 import type * as _helpers from "../_helpers.js";
 import type * as analytics from "../analytics.js";
+import type * as bunny from "../bunny.js";
+import type * as bunnyHelpers from "../bunnyHelpers.js";
 import type * as questions from "../questions.js";
 import type * as settings from "../settings.js";
 import type * as tags from "../tags.js";
@@ -26,6 +28,8 @@ import type {
 declare const fullApi: ApiFromModules<{
   _helpers: typeof _helpers;
   analytics: typeof analytics;
+  bunny: typeof bunny;
+  bunnyHelpers: typeof bunnyHelpers;
   questions: typeof questions;
   settings: typeof settings;
   tags: typeof tags;
