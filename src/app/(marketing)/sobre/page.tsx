@@ -15,7 +15,7 @@ export default function AboutPage() {
         <p className="font-display text-xs uppercase tracking-[0.2em] text-muted-foreground">
           Sobre
         </p>
-        <h1 className="font-display text-5xl uppercase leading-[0.95] tracking-tight md:text-6xl">
+        <h1 className="font-display text-5xl uppercase leading-[1.05] tracking-tight md:text-6xl">
           A formação que não cabia em mais um curso.
         </h1>
         <p className="text-lg text-foreground/70 leading-relaxed">
