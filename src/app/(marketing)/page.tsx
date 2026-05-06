@@ -45,7 +45,7 @@ function Hero() {
             <Sparkles className="size-3" />
             Plataforma exclusiva clientes Inês Morais
           </p>
-          <h1 className="mt-6 font-display text-5xl uppercase leading-[1.05] tracking-tight md:text-7xl lg:text-[5.5rem]">
+          <h1 className="mt-6 font-display text-5xl uppercase leading-[1.15] tracking-tight md:text-7xl lg:text-[5.5rem]">
             O segundo passo
             <br />
             para a tua loja

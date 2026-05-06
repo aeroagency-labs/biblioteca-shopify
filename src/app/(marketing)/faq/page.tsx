@@ -63,7 +63,7 @@ export default function FAQPage() {
         <p className="font-display text-xs uppercase tracking-[0.2em] text-muted-foreground">
           FAQ
         </p>
-        <h1 className="font-display text-5xl uppercase leading-[1.05] tracking-tight md:text-6xl">
+        <h1 className="font-display text-5xl uppercase leading-[1.15] tracking-tight md:text-6xl">
           Perguntas frequentes
         </h1>
         <p className="text-lg text-foreground/70">
