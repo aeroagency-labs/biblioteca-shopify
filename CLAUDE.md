@@ -199,12 +199,14 @@ biblioteca-shopify/
    configuração de tokens vive em `src/app/globals.css` via
    `@theme inline { ... }`.
 
-6. **Convex `_generated/` é gitignored**. Tem de ser regenerado com
-   `npx convex dev` em qualquer máquina nova. Sem isto, a build de Next
-   falha porque `import { api } from "../../convex/_generated/api"` não
-   resolve. Em **Vercel CI**, o `npm run build` corre
-   `convex deploy --cmd 'next build'` que regenera `_generated/` antes
-   do `next build` — requer `CONVEX_DEPLOY_KEY` no env Vercel.
+6. **Convex `_generated/` é committed ao repo** (não gitignored como o
+   default Convex). Razão: garante builds CI repetíveis sem dependência
+   de `convex deploy` no Vercel (que falhou silenciosamente por questões
+   de deploy key + Vercel preview env). Trade-off: é preciso commitar
+   regenerados quando o schema muda. Workflow: `npx convex dev` regenera,
+   `git add convex/_generated/ && git commit`. Para deploy do Convex
+   (push schema/funções para cloud) usar `npm run build:with-convex-deploy`
+   ou `npx convex deploy` directamente.
 
 7. **Convex deployment está em modo "anonymous local"** (`127.0.0.1:3210`)
    nesta máquina porque o user nunca correu `npx convex login`. Para

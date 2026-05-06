@@ -43,4 +43,5 @@ next-env.d.ts
 
 # convex
 .convex/
-convex/_generated/
+# convex/_generated/ — committed para builds CI repetíveis sem dependência
+# de convex deploy. Regenerado por `npx convex dev`.
