@@ -549,6 +549,175 @@ video real fica para a Inês gravar quando estiver pronto.
 
 ---
 
+## Fase 9 — Deploy + iterações pós-MVP (2026-05-08)
+
+**Objectivo:** subir a aplicação a produção (Vercel + Convex cloud) e
+responder a fricção real detectada durante setup. Várias features
+adicionadas em response a feedback no acto.
+
+**Commits chave:** `ec46beb` (deploy prep), `4d4ea6e` (build fix), `ca0a6d4`
+(commit `_generated/`), `61233a0` (auth metadata fix), `84e6f29` (Bunny
+picker), `9a679b1` (picker reactivo), `192fb24` (private tags), `a61dc13`
+(welcome embed), `5ce19ec` (general questions).
+
+### Deploy infra
+
+- **Repo público:** `aeroagency-labs/biblioteca-shopify` (privado no
+  GitHub).
+- **Convex deployments:**
+  - Production: `ideal-giraffe-833.eu-west-1.convex.cloud`
+  - Dev (developer-personal): `benevolent-mole-630.eu-west-1.convex.cloud`
+- **Vercel:** scope `aero-agencys-projects` (ou outro — CLI local não
+  vê o projecto, criado via dashboard).
+- **`scripts/push-vercel-env.sh`** + **`DEPLOY.md`** (passo-a-passo
+  completo) escritos como parte do prep.
+
+### Mudança de workflow: `convex/_generated/` committed
+
+Tentámos a abordagem canónica `npm run build = "convex deploy --cmd
+'next build'"` mas falhou silenciosamente em CI Vercel — não regenerava
+`_generated/`, build quebrava com 23 "Module not found" mesmo com
+`CONVEX_DEPLOY_KEY` definido. Solução pragmática: removeu-se
+`convex/_generated/` do `.gitignore` e committa-se. Build script voltou
+a `next build` puro.
+
+Trade-off documentado em `CLAUDE.md` gotcha #6: precisa commitar
+regenerados quando schema muda.
+
+### Bug auth: `upsertFromIdentity` lia o role do sítio errado
+
+JWT template "convex" emite `{ aud, metadata: {...} }`. O
+`upsertFromIdentity` lia `claims.role` no top-level (que nunca existia)
+e gravava todos os users como `role: "client"` na DB — mesmo quando
+Clerk public_metadata tinha `role: "admin"`.
+
+Sintoma: server-side `requireStaff()` deixava entrar em `/admin`
+(porque lia `sessionClaims.metadata.role` directo do default session),
+mas Convex mutations falhavam com "Apenas admin" porque a row local
+tinha role errado.
+
+Fix em `61233a0`: `claims.metadata?.role` com fallback para
+`claims.role`. **Sign out + sign in obrigatório após o fix** para o
+`<SyncUser>` correr o upsert com role correcto.
+
+### Clerk: 2 sítios para o claim `metadata`
+
+Outra surpresa: o claim `metadata: {{user.public_metadata}}` precisa de
+estar em **dois** sítios independentes do Clerk dashboard:
+
+1. **Sessions → Customize session token** → para Next.js middleware
+   (`auth()` server-side)
+2. **JWT Templates → convex → Claims** → para Convex queries/mutations
+
+Foram momentos diferentes da debugging session — o utilizador adicionou
+o claim só no JWT template e ficámos com `/admin` a redireccionar para
+`/app` (porque o middleware lia o default session sem claim).
+
+### Bunny library picker (`/admin/videos`)
+
+Antes: workflow era "abrir Bunny dashboard, copiar GUID, voltar à app,
+colar". Friction alta para batch.
+
+Agora: action `convex/bunny.ts:listLibraryVideos` (Node runtime) chama
+`https://video.bunnycdn.com/library/{lib}/videos`. UI nova com:
+- Grid de cards com thumb + título + duração + status
+- Filtros: "Não adicionados" / "Já na biblioteca" / "Todos" com contagem
+- Cards já-importados são reactivos via `useQuery(api.videos.list)` —
+  mostram badges Publicado/Rascunho + tags + ★ Boas-vindas em tempo
+  real
+- Botão "Adicionar" → abre o form com Bunny ID + título + thumbnail
+  pré-preenchidos
+- Botão "Editar" para já-importados
+
+Env vars novas no Convex prod: `BUNNY_STREAM_API_KEY`,
+`BUNNY_LIBRARY_ID`, `BUNNY_CDN_HOSTNAME`.
+
+Helper `convex/bunnyHelpers.ts:listImportedGuids` — query separada para
+o cruzamento (não pode estar no mesmo módulo "use node").
+
+### Categorias privadas
+
+Caso de uso: vídeo de walkthrough específico para a loja de um cliente.
+Outros clientes não devem ver.
+
+Schema:
+- `tags.isPrivate: optional<boolean>`
+- `tags.allowedUserIds: optional<Id<"users">[]>`
+
+Helpers em `_helpers.ts`:
+- `isTagVisibleTo(tag, user)` — staff sempre; cliente se pública ou em
+  `allowedUserIds`
+- `isVideoVisibleTo(ctx, videoId, user)` — vídeo sem tags = público;
+  com tags = visível se pelo menos uma tag for visível ao user
+
+Queries actualizadas: `tags.list/getBySlug`, `videos.list/getById/
+listByTag/listRelated/getWelcome/search`. Todas filtram para clientes;
+staff vê tudo.
+
+UI tag form: switch "Privada" + multi-checkbox de clientes (carrega de
+`api.users.listClientsWithActivity`). Tabela admin mostra badge
+"🔒 Privada · N".
+
+**Workflow:** convidar cliente em `/admin/clientes` → criar tag
+privada com cliente atribuído → vídeo com essa tag → cliente vê;
+outros não.
+
+### Welcome video embedded na home
+
+Antes: card preto com botão "Ver agora" que ia ao detail page.
+
+Agora: `<BunnyPlayer />` directamente no card. Cliente abre `/app` e
+tem o vídeo pronto a tocar. Mantém-se descrição + 2 links: "Ver em
+ecrã cheio" (para related + Dúvidas) e "Tens dúvidas? Pergunta aqui."
+
+### Dúvidas gerais (não ligadas a vídeo)
+
+`questions.videoId` passou a opcional. Quando undefined = dúvida geral.
+
+- `convex/questions.ts:listGeneral` — nova query
+- `QuestionThread` aceita `videoId` opcional; sem ele faz listGeneral
+  + create sem videoId
+- Home cliente: nova secção "Dúvidas gerais" entre welcome video e
+  Categorias
+- `/admin/duvidas` inbox + detail mostram "Dúvida geral" em itálico
+  quando `q.video` é null
+- `/app/conta`: dúvidas gerais com label "Dúvida geral" e link para
+  `/app`
+- `analytics.videosWithOpenQuestions`: salta dúvidas gerais
+
+### UI fixes
+
+- Anton headline `leading-[0.95]` → `1.05` → `1.15` (várias iterações
+  até desaparecer overlap)
+- `highlight-neon` utility: vertical padding `0.05em` → `0` (a caixa
+  amarela vazava acima do cap-height e comia o leading clearance)
+- Player page padding responsivo `px-4 md:px-6`
+- Marketing layout reactivo a `auth()`: header mostra "Ir para a
+  plataforma →" se autenticado, "Entrar" se guest
+- SignIn/SignUp components: `forceRedirectUrl="/app"` (default Clerk
+  ia para `/`)
+- Domínio Inês actualizado: `inesmorais.pt` → `inesmorais.com` em
+  todos os links + emails
+
+**Pendente após esta fase:**
+- Welcome video real (Inês grava + upload)
+- Conteúdo inicial (5-10 vídeos pela Inês)
+- Testimonials reais (substituir 4 placeholders)
+- Domínio definitivo na Vercel + actualizar `NEXT_PUBLIC_SITE_URL` /
+  `SITE_URL`
+- Clerk Allowed origins do domínio
+- Email templates Clerk com tom Inês (opcional)
+- Webhook Clerk `user.deleted` (opcional)
+- Sentry / observability (opcional)
+- Lighthouse audit em produção
+- Notificações por email de respostas a dúvidas (BRIEF disse zero
+  notifs, mas com dúvidas gerais o cliente pode esquecer-se de voltar
+  — re-considerar)
+- Indicador "Já vi" nos vídeos (videoViews já regista)
+- Secção "Continuar a ver" usando `videoViews.lastSeen`
+
+---
+
 ## Roadmap
 
 ```
@@ -561,28 +730,29 @@ video real fica para a Inês gravar quando estiver pronto.
 ✅ Fase 6  Analytics+Settings  Cards, top tables, branding, equipa, notice
 ✅ Fase 7  Landing pública  Hero, secções, FAQ, sitemap, robots, OG image
 ✅ Fase 8  Polish          Mobile admin, loading/error, a11y, padding
+✅ Fase 9  Deploy + iter   Vercel/Convex, Bunny picker, private tags,
+                            welcome embed, dúvidas gerais
 ```
 
-A construção do MVP terminou. Próximas pedras: deploy, Inês recolher
-testimonials/welcome video, e iterar com tracking real de uso.
+MVP em produção. Próximas pedras: Inês gravar conteúdo real,
+testimonials, domínio definitivo. Iterar com base em uso real.
 
 ---
 
 ## Setup pendente do user (não-bloqueante)
 
-- [ ] **Clerk dashboard:** copiar `Publishable key` + `Secret key` para
-      `.env.local` (substituir `pk_test_REPLACE_ME` e `sk_test_REPLACE_ME`).
-- [ ] **Clerk JWT template `convex`** já criado — verificar issuer URL
-      bate com `CLERK_JWT_ISSUER_DOMAIN` no `.env.local`.
-- [ ] **Clerk Sessions → Customize session token** adicionar claim:
-      `{ "metadata": "{{user.public_metadata}}" }`.
-- [ ] **Clerk user metadata** definir o teu user (André) como `admin`:
-      `Users → <user> → Public metadata → { "role": "admin" }`.
-- [ ] **Convex login + cloud deployment** (opcional — para deploy real):
-      `npx convex logout && npx convex login && npx convex dev` para
-      linkar ao `benevolent-mole-630.eu-west-1.convex.cloud`. Depois
-      `npx convex env set CLERK_JWT_ISSUER_DOMAIN <issuer>` no novo
-      deployment.
-- [ ] **Bunny.net** account + Stream library + API key para `.env.local`.
-- [ ] **GitHub repo** + `git push -u origin main`.
-- [ ] **Vercel project** linkado.
+- [x] ~~Clerk dashboard:~~ keys reais já em Vercel + .env.local
+- [x] ~~Clerk JWT template `convex`~~ criado, com `aud + metadata`
+- [x] ~~Clerk Sessions → Customize session token~~ tem `metadata`
+- [x] ~~Clerk user metadata~~ `{ "role": "admin" }` definido para André
+- [x] ~~Convex login + cloud deployment~~ — production
+      `ideal-giraffe-833`, dev `benevolent-mole-630`
+- [x] ~~Bunny.net~~ library + API key configurados
+- [x] ~~GitHub repo~~ `aeroagency-labs/biblioteca-shopify` (privado)
+- [x] ~~Vercel project~~ linkado
+- [ ] **Domínio definitivo** na Vercel + actualizar
+      `NEXT_PUBLIC_SITE_URL` em Vercel env e `SITE_URL` em Convex env
+- [ ] **Clerk Allowed origins** do domínio Vercel
+- [ ] **Welcome video** gravado e importado via picker com
+      `isWelcome: true`
+- [ ] **5-10 vídeos iniciais** importados

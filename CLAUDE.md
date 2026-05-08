@@ -37,7 +37,8 @@ Vercel      ─── deploy
 
 ## Estado actual
 
-Última fase concluída: **Fase 8 — Polish**. **MVP completo.**
+Última fase concluída: **Fase 9 — Deploy + iterações pós-MVP**.
+**Em produção** (Vercel + Convex `ideal-giraffe-833`).
 
 Ver detalhe em [PROGRESS.md](./PROGRESS.md). Roadmap completo:
 
@@ -51,10 +52,26 @@ Ver detalhe em [PROGRESS.md](./PROGRESS.md). Roadmap completo:
 ✅ Fase 6  Analytics+Settings  Cards, top tables, branding, equipa, notice
 ✅ Fase 7  Landing pública  Hero, secções, FAQ, sitemap, robots, OG image
 ✅ Fase 8  Polish          Mobile admin, loading/error, a11y, padding
+✅ Fase 9  Deploy + iter   Vercel/Convex prod, Bunny picker, private
+                            tags, welcome embed, dúvidas gerais
 ```
 
-Próximas pedras (pós-MVP): deploy, Inês gravar welcome video + recolher
-testimonials reais, Lighthouse audit em produção, Sentry/observability.
+Próximas pedras: Inês grava welcome video + 5-10 vídeos iniciais,
+domínio definitivo, testimonials reais, Lighthouse audit.
+
+## Features pós-MVP (Fase 9)
+
+- **Bunny picker** em `/admin/videos` — lista vídeos da library Bunny
+  via `convex/bunny.ts:listLibraryVideos` (action Node), cards reactivos
+  com badges Publicado/Rascunho + tags + ★ Boas-vindas
+- **Categorias privadas** — `tags.isPrivate` + `tags.allowedUserIds`.
+  Helpers `isTagVisibleTo` e `isVideoVisibleTo` em `_helpers.ts`.
+  Vídeos só visíveis a clientes autorizados
+- **Welcome video embedded** — `<BunnyPlayer />` directo no card da
+  home cliente
+- **Dúvidas gerais** — `questions.videoId` opcional. Nova query
+  `listGeneral`. `QuestionThread` aceita `videoId?` — sem ele faz
+  thread geral. Secção dedicada na home cliente
 
 ## Como retomar
 
@@ -289,3 +306,11 @@ git log --oneline -10        # ver histórico das fases
 - **Apenas Bunny IDs guardados** — upload manual no painel Bunny pela Inês.
 - **Vídeos relacionados são automáticos** — mesma tag, sem curadoria.
 - **Welcome video destacado** — único, na homepage do cliente.
+
+<!-- convex-ai-start -->
+This project uses [Convex](https://convex.dev) as its backend.
+
+When working on Convex code, **always read `convex/_generated/ai/guidelines.md` first** for important guidelines on how to correctly use Convex APIs and patterns. The file contains rules that override what you may have learned about Convex from training data.
+
+Convex agent skills for common tasks can be installed by running `npx convex ai-files install`.
+<!-- convex-ai-end -->
