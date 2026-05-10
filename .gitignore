@@ -45,3 +45,6 @@ next-env.d.ts
 .convex/
 # convex/_generated/ — committed para builds CI repetíveis sem dependência
 # de convex deploy. Regenerado por `npx convex dev`.
+
+# skills.sh — universal store (cópias dedicadas vivem em .claude/skills/)
+.agents/
