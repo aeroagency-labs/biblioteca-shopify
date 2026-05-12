@@ -48,3 +48,6 @@ next-env.d.ts
 
 # skills.sh — universal store (cópias dedicadas vivem em .claude/skills/)
 .agents/
+
+# clerk configuration (can include secrets)
+/.clerk/
