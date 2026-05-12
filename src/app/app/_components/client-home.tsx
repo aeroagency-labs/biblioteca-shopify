@@ -23,16 +23,14 @@ export function ClientHome() {
       const el = anchorRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      setIsPip(rect.bottom < 80);
+      const next = rect.bottom < 80;
+      setIsPip(next);
+      if (!next) setDismissed(false);
     };
     handler();
     window.addEventListener("scroll", handler, { passive: true });
     return () => window.removeEventListener("scroll", handler);
   }, [welcome]);
-
-  useEffect(() => {
-    if (!isPip && dismissed) setDismissed(false);
-  }, [isPip, dismissed]);
 
   const showPip = !!welcome && isPip && !dismissed;
 

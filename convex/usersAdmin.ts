@@ -51,7 +51,6 @@ export const invite = action({
         v.literal("admin"),
       ),
     ),
-    redirectUrl: v.optional(v.string()),
   },
   returns: v.object({
     invitationId: v.string(),
@@ -62,11 +61,13 @@ export const invite = action({
     await requireAdminViaQuery(ctx);
 
     const role = args.role ?? "client";
-    const siteUrl = (process.env.SITE_URL ?? "http://localhost:3000").replace(
-      /\/$/,
-      "",
-    );
-    const redirectUrl = args.redirectUrl ?? `${siteUrl}/sign-up`;
+    const rawSiteUrl = process.env.SITE_URL;
+    if (!rawSiteUrl) {
+      throw new ConvexError(
+        "SITE_URL não definida no deployment Convex. Corre `npx convex env set SITE_URL https://<dominio>`.",
+      );
+    }
+    const redirectUrl = `${rawSiteUrl.replace(/\/$/, "")}/sign-up`;
 
     try {
       const invitation = await clerk().invitations.createInvitation({
