@@ -5,7 +5,6 @@ export default function SignInPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-6 py-12">
       <SignIn
         forceRedirectUrl="/app"
-        signUpUrl="/sign-up"
         appearance={{
           elements: {
             rootBox: "w-full max-w-sm",
@@ -15,6 +14,7 @@ export default function SignInPage() {
               "bg-foreground text-background shadow-brutal-sm hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition rounded-md",
             socialButtonsBlockButton:
               "border-2 border-ink/15 hover:bg-foreground hover:text-background transition",
+            footerAction: "hidden",
           },
           variables: {
             colorPrimary: "#0E0E0E",

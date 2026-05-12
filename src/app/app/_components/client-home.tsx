@@ -1,16 +1,38 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
-import { ArrowRight, MessageCircle } from "lucide-react";
+import { ArrowRight, MessageCircle, X } from "lucide-react";
 import { BunnyPlayer } from "@/components/bunny-player";
 import { QuestionThread } from "@/components/question-thread";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 export function ClientHome() {
   const welcome = useQuery(api.videos.getWelcome);
   const tags = useQuery(api.tags.list);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const [isPip, setIsPip] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    if (!welcome) return;
+    const handler = () => {
+      const el = anchorRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const next = rect.bottom < 80;
+      setIsPip(next);
+      if (!next) setDismissed(false);
+    };
+    handler();
+    window.addEventListener("scroll", handler, { passive: true });
+    return () => window.removeEventListener("scroll", handler);
+  }, [welcome]);
+
+  const showPip = !!welcome && isPip && !dismissed;
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-12">
@@ -45,10 +67,31 @@ export function ClientHome() {
 
         {welcome && (
           <div className="px-6 pt-6 pb-6 md:px-10 md:pt-8 md:pb-10">
-            <BunnyPlayer
-              libraryId={welcome.bunnyLibraryId}
-              videoId={welcome.bunnyVideoId}
-            />
+            <div ref={anchorRef} className="relative aspect-video w-full">
+              <div
+                className={cn(
+                  "transition-shadow",
+                  showPip
+                    ? "fixed bottom-4 right-4 z-50 w-[260px] sm:w-[320px] md:w-[400px] shadow-brutal-neon"
+                    : "absolute inset-0",
+                )}
+              >
+                <BunnyPlayer
+                  libraryId={welcome.bunnyLibraryId}
+                  videoId={welcome.bunnyVideoId}
+                />
+                {showPip && (
+                  <button
+                    type="button"
+                    onClick={() => setDismissed(true)}
+                    className="absolute -top-2 -right-2 z-10 rounded-full border-2 border-ink bg-background p-1 text-ink shadow-brutal-sm transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
+                    aria-label="Fechar mini-player"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
             {welcome.description && (
               <p className="mt-5 max-w-3xl whitespace-pre-line text-background/80 leading-relaxed">
                 {welcome.description}
