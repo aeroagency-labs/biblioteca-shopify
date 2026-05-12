@@ -1,6 +1,6 @@
 "use node";
 
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { action, type ActionCtx } from "./_generated/server";
 import { api } from "./_generated/api";
 import { createClerkClient } from "@clerk/backend";
@@ -62,10 +62,11 @@ export const invite = action({
     await requireAdminViaQuery(ctx);
 
     const role = args.role ?? "client";
-    const redirectUrl =
-      args.redirectUrl ??
-      process.env.SITE_URL ??
-      "http://localhost:3000/sign-in";
+    const siteUrl = (process.env.SITE_URL ?? "http://localhost:3000").replace(
+      /\/$/,
+      "",
+    );
+    const redirectUrl = args.redirectUrl ?? `${siteUrl}/sign-up`;
 
     try {
       const invitation = await clerk().invitations.createInvitation({
@@ -82,9 +83,19 @@ export const invite = action({
         url: invitation.url ?? undefined,
       };
     } catch (e) {
-      // Clerk lança CLERK_ERROR_DUPLICATE_RECORD quando o email já tem invite
-      const msg = e instanceof Error ? e.message : "Erro ao convidar";
-      throw new Error(msg);
+      // Clerk lança erro com `errors[].code === "duplicate_record"` quando
+      // já existe convite pendente ou utilizador com este email.
+      const errors = (e as { errors?: Array<{ code?: string; message?: string }> })
+        .errors;
+      const first = errors?.[0];
+      if (first?.code === "duplicate_record") {
+        throw new ConvexError(
+          "Já existe um convite pendente ou utilizador com este email. Revoga o convite antigo antes de reenviar.",
+        );
+      }
+      const msg =
+        first?.message ?? (e instanceof Error ? e.message : "Erro ao convidar");
+      throw new ConvexError(msg);
     }
   },
 });
