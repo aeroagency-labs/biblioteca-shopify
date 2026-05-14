@@ -28,7 +28,6 @@ React 19    ─── Server + Client components
 TypeScript  ─── strict
 Tailwind v4 ─── CSS-first config via @theme inline
 shadcn/ui   ─── radix-based components
-Tiptap      ─── rich text editor (usado SÓ no separador "Dúvidas")
 Convex      ─── DB reactiva + File Storage + crons
 Clerk       ─── auth + roles via metadata
 Bunny Stream─── hosting de vídeo + CDN
@@ -37,7 +36,7 @@ Vercel      ─── deploy
 
 ## Estado actual
 
-Última fase concluída: **Fase 9 — Deploy + iterações pós-MVP**.
+Última fase concluída: **Fase 10 — Remoção da feature Q&A** (2026-05-14).
 **Em produção** (Vercel + Convex `ideal-giraffe-833`).
 
 Ver detalhe em [PROGRESS.md](./PROGRESS.md). Roadmap completo:
@@ -47,13 +46,14 @@ Ver detalhe em [PROGRESS.md](./PROGRESS.md). Roadmap completo:
 ✅ Fase 1  Auth & Roles   Clerk + Convex sync + role guards
 ✅ Fase 2  Admin CRUD     Vídeos + Tags
 ✅ Fase 3  Cliente UX     Catálogo + Player + Search + Related
-✅ Fase 4  Q&A            Tiptap + dúvidas + anexos + badges
+❌ Fase 4  Q&A            REMOVIDO 2026-05-14 (Tiptap + dúvidas + anexos)
 ✅ Fase 5  Clientes admin Convidar/listar/desactivar via Clerk SDK
 ✅ Fase 6  Analytics+Settings  Cards, top tables, branding, equipa, notice
 ✅ Fase 7  Landing pública  Hero, secções, FAQ, sitemap, robots, OG image
 ✅ Fase 8  Polish          Mobile admin, loading/error, a11y, padding
 ✅ Fase 9  Deploy + iter   Vercel/Convex prod, Bunny picker, private
-                            tags, welcome embed, dúvidas gerais
+                            tags, welcome embed
+✅ Fase 10 Rip-out Q&A    Tabelas + rotas + componentes + Tiptap removidos
 ```
 
 Próximas pedras: Inês grava welcome video + 5-10 vídeos iniciais,
@@ -69,9 +69,6 @@ domínio definitivo, testimonials reais, Lighthouse audit.
   Vídeos só visíveis a clientes autorizados
 - **Welcome video embedded** — `<BunnyPlayer />` directo no card da
   home cliente
-- **Dúvidas gerais** — `questions.videoId` opcional. Nova query
-  `listGeneral`. `QuestionThread` aceita `videoId?` — sem ele faz
-  thread geral. Secção dedicada na home cliente
 
 ## Como retomar
 
@@ -101,14 +98,14 @@ biblioteca-shopify/
 ├── .env.local              # local dev secrets (gitignored)
 ├── components.json         # shadcn config
 ├── convex/
-│   ├── schema.ts           # 8 tabelas + indexes + search index
+│   ├── schema.ts           # 6 tabelas + indexes + search index
 │   ├── auth.config.ts      # JWT issuer config (Clerk)
 │   ├── _helpers.ts         # role checks + slugify
 │   ├── users.ts            # current, upsertFromIdentity, setRole, setActive, list
 │   ├── tags.ts             # CRUD + reorder
 │   ├── videos.ts           # CRUD + search + listRelated + markView + cascade delete
 │   ├── tsconfig.json       # tsconfig dedicado para código Convex
-│   └── _generated/         # gitignored — gerado por `npx convex dev`
+│   └── _generated/         # committed — regenerado por `npx convex dev`
 └── src/
     ├── proxy.ts            # Next.js 16 proxy (era middleware.ts)
     ├── lib/
@@ -129,11 +126,10 @@ biblioteca-shopify/
         │   ├── layout.tsx          # requireUser + UserButton
         │   ├── page.tsx → _components/client-home.tsx
         │   ├── tag/[slug]/         # listing por categoria
-        │   ├── video/[id]/         # player + tabs + related
-        │   ├── search/             # search com debounce
-        │   └── conta/
-        └── admin/          # admin (admin OR editor; editor só vê Dúvidas)
-            ├── layout.tsx          # requireStaff + sidebar filtra por role
+        │   ├── video/[id]/         # player + descrição + related
+        │   └── search/             # search com debounce
+        └── admin/          # admin only
+            ├── layout.tsx          # requireAdmin + sidebar fixo
             ├── tags/_components/   # CRUD UI
             ├── videos/_components/ # CRUD UI
             └── (outras pages stub)
@@ -143,7 +139,7 @@ biblioteca-shopify/
 
 ### Auth & data flow
 
-- **Server components fazem auth gates** (`requireUser`/`requireStaff`/`requireAdmin`
+- **Server components fazem auth gates** (`requireUser`/`requireAdmin`
   em `src/lib/auth.ts`). Layouts `/app` e `/admin` aplicam o gate.
 - **Client components fazem data fetching** com `useQuery`/`useMutation` do
   Convex. As páginas em `/app/*` e `/admin/*` são thin server wrappers que
@@ -170,7 +166,7 @@ biblioteca-shopify/
 
 ### Convex queries
 
-- Roles checks no servidor: usar `requireAdmin`/`requireStaff` de
+- Roles checks no servidor: usar `requireAdmin` de
   `convex/_helpers.ts`. Queries que devolvem dados parciais a clientes
   fazem soft check (devolvem `[]` ou `null` em vez de throw).
 - Indexes obrigatórios para qualquer query — sem `.filter()` em campos
@@ -245,7 +241,7 @@ biblioteca-shopify/
    { "metadata": "{{user.public_metadata}}" }
    ```
    E em `Users → <user> → Public metadata` definir:
-   `{ "role": "admin" }` (ou `"editor"`).
+   `{ "role": "admin" }`. Sem este claim o user é tratado como `client`.
 
 10. **zod `.default()` quebra o resolver** do `react-hook-form` em strict
     TypeScript. Sempre que uses `defaultValues` no `useForm`, faz o schema
@@ -301,7 +297,6 @@ git log --oneline -10        # ver histórico das fases
 - **1 conta por cliente** — sem multi-user; o dono partilha credenciais.
 - **Inês convida manualmente** — sem self-signup público.
 - **Catálogo plano com tags** — não há cursos/módulos sequenciais.
-- **Q&A in-app puro** — zero notificações por email; depende de badges.
 - **PT only** — sem i18n.
 - **Apenas Bunny IDs guardados** — upload manual no painel Bunny pela Inês.
 - **Vídeos relacionados são automáticos** — mesma tag, sem curadoria.

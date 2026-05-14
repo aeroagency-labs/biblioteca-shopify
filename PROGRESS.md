@@ -755,4 +755,121 @@ testimonials, domínio definitivo. Iterar com base em uso real.
 - [ ] **Clerk Allowed origins** do domínio Vercel
 - [ ] **Welcome video** gravado e importado via picker com
       `isWelcome: true`
+
+---
+
+## Fase 10 — Remoção da feature Q&A (2026-05-14)
+
+**Objectivo:** retirar por completo a área "Dúvidas" da plataforma. A
+Inês decidiu que a área não justificava o custo cognitivo (badges,
+notificações implícitas, manutenção de inbox).
+
+**Removido:**
+
+- **Backend Convex:**
+  - Tabelas `questions` e `questionAttachments` (incluindo todos os
+    indexes) tiradas de `convex/schema.ts`. Convex aplica o schema novo
+    no próximo deploy — dados existentes em prod ficam órfãos sem
+    type-safety. Decisão tomada com a Inês: zero dados úteis a
+    preservar.
+  - `convex/questions.ts` — ficheiro inteiro apagado (queries
+    `listByVideo`, `listOpenForStaff`, `listGeneral`, `getById`,
+    `countByVideo`, `unreadCount`, `listMine`; mutations `create`,
+    `answer`, `resolve`, `remove`, `generateUploadUrl`).
+  - `convex/videos.ts:remove` — cascade delete a `questions` e
+    `questionAttachments` removido.
+  - `convex/users.ts:listClientsWithActivity` — campo `openQuestions`
+    removido do retorno.
+  - `convex/analytics.ts` — removida a query `videosWithOpenQuestions`
+    e o campo `openQuestions` no `summary`.
+
+- **Frontend:**
+  - Rotas `/admin/duvidas` (inbox + detalhe) e `/app/conta` apagadas.
+  - Componentes `QuestionThread`, `TiptapEditor`, `UnreadBadge`
+    (admin nav) e `ClientQuestionsLink` (header cliente) eliminados.
+  - `client-home.tsx` — secção "Dúvidas gerais" e link "Tens dúvidas?
+    Pergunta aqui" no welcome card removidos.
+  - `_player-view.tsx` — `<Tabs>` com separador "Dúvidas" substituído
+    por descrição directa.
+  - `admin-sidebar.tsx` — item "Dúvidas" removido (e badge associado).
+  - `admin/equipa/_view.tsx` — texto sobre acesso a `/admin/duvidas`
+    actualizado; descrição do role `editor` ajustada.
+  - `admin/analytics/_view.tsx` — card "Vídeos com mais dúvidas" e stat
+    "Dúvidas a aguardar fecho" removidos; grid de stats passou de 4 para
+    3 colunas.
+  - `admin/clientes/_view.tsx` — coluna "Dúvidas" removida da tabela.
+
+- **Dependências:**
+  - `@tiptap/extension-image`, `@tiptap/extension-placeholder`,
+    `@tiptap/pm`, `@tiptap/react`, `@tiptap/starter-kit` desinstalados.
+
+- **Tipos gerados:**
+  - `convex/_generated/api.d.ts` — referência a `questions` removida
+    manualmente (codegen exige deployment Convex; build passa porque
+    `api.js` usa `anyApi`). Próximo `npx convex dev` regenera.
+
+**Impacto secundário:**
+
+- Role `editor` perde a sua única responsabilidade própria
+  (responder dúvidas) — ver Fase 11 para a remoção subsequente.
+- Build verde: `npm run build` + `cd convex && npx tsc --noEmit -p .`.
+
+**Não removido (dependências partilhadas):**
+
+- `Convex File Storage` continua disponível para futuras features
+  (ex: anexos em settings, branding uploads).
+- Tabelas `videoViews` e `settings` intactas.
 - [ ] **5-10 vídeos iniciais** importados
+
+---
+
+## Fase 11 — Remoção do role `editor` + área Equipa (2026-05-14)
+
+**Objectivo:** colapsar o sistema de roles para apenas `admin` e
+`client`. Sem dúvidas, o `editor` ficou sem propósito; a área
+`/admin/equipa` (gestão de editores) também perdeu sentido.
+
+**Pré-condição:** zero users com `role: "editor"` em produção
+(confirmado pela Inês). Caso contrário Convex schema validation
+rejeitaria a tabela `users` no próximo deploy.
+
+**Removido:**
+
+- **Schema (`convex/schema.ts`):**
+  - `users.role` passou de `union(admin, editor, client)` para
+    `union(admin, client)`. Index `by_role` mantém-se.
+
+- **Backend Convex:**
+  - `convex/_helpers.ts` — `Role` type sem editor; `requireStaff`
+    eliminado; `isTagVisibleTo` e `isVideoVisibleTo` simplificadas
+    (só verificam `admin`).
+  - `convex/users.ts` — `setRole` aceita só `admin|client`;
+    `upsertFromIdentity` mapeia tudo o que não seja `admin` para
+    `client`; `list` exige `admin`; `listStaff` query removida.
+  - `convex/usersAdmin.ts:invite` — arg `role` aceita só
+    `client|admin`.
+  - `convex/videos.ts` — comentário sobre staff actualizado.
+
+- **Frontend:**
+  - Rota `/admin/equipa` (page + `_view`) apagada.
+  - `src/lib/auth.ts` — `Role` sem editor; `requireStaff` eliminado;
+    `getRole` mapeia para `admin|client`.
+  - `src/proxy.ts` — admin guard verifica só `role === "admin"`.
+  - `src/app/admin/layout.tsx` — usa `requireAdmin` (sem prop role
+    para sidebar).
+  - `src/components/admin-sidebar.tsx` — `Role` type removido,
+    `adminOnly` flag removida (tudo admin), header mostra
+    "Administrador" fixo, item "Equipa" removido do nav.
+
+**Verificação:**
+
+- `npm run build` ✅ — `/admin/equipa` ausente da lista de rotas.
+- `cd convex && npx tsc --noEmit -p .` ✅.
+- `grep editor` no código aplicação — zero matches.
+
+**Aviso para retomadas futuras:**
+
+- Se aparecer um caso para staff intermédio (ex: editor de conteúdo
+  só para vídeos), reintroduzir `editor` no schema, em
+  `_helpers.requireStaff` e na sidebar; criar rota dedicada antes
+  de convidar membros.

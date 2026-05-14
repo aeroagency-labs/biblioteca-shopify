@@ -29,7 +29,7 @@ Edita `.env.local` à medida que executas os passos abaixo.
    - `CLERK_JWT_ISSUER_DOMAIN` (no Convex dashboard, não no `.env.local`)
 4. **Webhooks** → cria um endpoint `https://<production-url>/api/webhooks/clerk` com eventos `user.created`, `user.updated`, `user.deleted`. Copia o `Signing Secret` para:
    - `CLERK_WEBHOOK_SECRET`
-5. **Roles**: em **Sessions → Customize session token**, adiciona `metadata.role` ao claims. Vamos atribuir `admin`/`editor` via metadata pública depois.
+5. **Roles**: em **Sessions → Customize session token**, adiciona `metadata.role` ao claims. Vamos atribuir `admin` via metadata pública depois (o resto fica como `client`).
 6. Em [`src/proxy.ts`](./src/proxy.ts) descomenta o bloco `clerkMiddleware` e remove o no-op. (Next.js 16 chama-lhe `proxy.ts` em vez do antigo `middleware.ts`.)
 7. Em [`src/app/(auth)/sign-in/...`](./src/app/(auth)) e `sign-up/...` substitui os placeholders por `<SignIn />` / `<SignUp />` de `@clerk/nextjs`.
 

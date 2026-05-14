@@ -13,7 +13,6 @@ import {
   Copy,
   Eye,
   Mail,
-  MessageCircle,
   Plus,
   Trash2,
   UserMinus,
@@ -88,7 +87,6 @@ export function ClientsAdminView() {
                   <TableHead>Cliente</TableHead>
                   <TableHead>Última visita</TableHead>
                   <TableHead className="text-right">Vistas (30d)</TableHead>
-                  <TableHead className="text-right">Dúvidas</TableHead>
                   <TableHead>Estado</TableHead>
                   <TableHead className="w-px" />
                 </TableRow>
@@ -151,12 +149,6 @@ function ClientRow({ client }: { client: ClientRowItem }) {
           </span>
         </span>
       </TableCell>
-      <TableCell className="text-right tabular-nums">
-        <span className="inline-flex items-center gap-1.5">
-          <MessageCircle className="size-3.5 text-muted-foreground" />
-          {client.openQuestions}
-        </span>
-      </TableCell>
       <TableCell>
         {client.isActive ? (
           <span className="rounded-full bg-foreground px-2 py-0.5 text-[10px] uppercase tracking-wider text-background">
@@ -200,7 +192,7 @@ function ClientRow({ client }: { client: ClientRowItem }) {
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {client.isActive
-                  ? "O cliente perde acesso à plataforma mas mantém histórico (vistas, dúvidas). Pode ser reactivado depois."
+                  ? "O cliente perde acesso à plataforma mas mantém histórico de vistas. Pode ser reactivado depois."
                   : "Voltas a dar acesso à plataforma. O cliente vê tudo o que viu antes."}
               </AlertDialogDescription>
             </AlertDialogHeader>

@@ -4,6 +4,12 @@
 **Data de início:** 2026-04-29
 **Status:** Brief fechado, pronto para scaffold
 
+> **Update 2026-05-14:** A feature Q&A ("Dúvidas") foi removida da
+> plataforma e o role `editor` foi eliminado (junto com `/admin/equipa`).
+> Agora só existem `admin` e `client`. As secções 3.3 (separador
+> Dúvidas), 3.4 (Q&A), 3.5 (linha editor) e 3.7 (Equipa) já não
+> reflectem a app. Detalhe técnico do rip-out em PROGRESS.md.
+
 ---
 
 ## 1. Visão & Posicionamento
@@ -26,7 +32,6 @@ Plataforma de vídeo-formação para **donos de lojas Shopify recém-criadas** p
 | Database | **Convex** | Tabelas reactivas, file storage, crons |
 | Auth | **Clerk** | Login, invites, roles via metadata |
 | Styling | **Tailwind CSS** + **shadcn/ui** | Componentes UI |
-| Editor texto rico | **Tiptap** | Q&A no separador "Dúvidas" |
 | Vídeo | **Bunny.net** (Bunny Stream) | Hosting + CDN + player |
 | Versionamento | **Git + GitHub** | Source control |
 | Workflow Claude | **Conductor** | Workspaces paralelos por feature |
@@ -56,22 +61,21 @@ Plataforma de vídeo-formação para **donos de lojas Shopify recém-criadas** p
 - Player Bunny embed
 - Título
 - Descrição escrita
-- **Separador "Dúvidas"** com Tiptap (cliente abre questão; pode anexar **screenshots** via Convex File Storage)
 - Lista de vídeos relacionados
 
-### 3.4 Q&A
+### 3.4 Q&A — _removido (2026-05-14)_
 
-- **One-shot** — cliente pergunta → Inês/equipa responde → fecha. **Sem threads aninhadas.**
-- **Anexos:** Imagens/screenshots permitidos (Convex storage).
-- **Notificações por email:** **Não.** Q&A é in-app puro. Implica **badges visíveis** ("3 dúvidas pendentes" no admin, "Tens resposta nova" para cliente).
+A feature foi construída na Fase 4 e desactivada por decisão da Inês.
+Tabelas (`questions`, `questionAttachments`), rotas (`/admin/duvidas`,
+`/app/conta`), componentes (`QuestionThread`, `TiptapEditor`) e
+dependências Tiptap foram removidos.
 
 ### 3.5 Roles & Permissões
 
 | Role | Quem | Permissões v1 |
 |------|------|---------------|
-| `admin` | Inês | Tudo: vídeos, tags, clientes, dúvidas, analytics, configurações, equipa |
-| `editor` | Equipa Inês Morais | **Apenas responder dúvidas** |
-| `client` | Donos de loja | Ver vídeos, abrir dúvidas, ver respostas |
+| `admin` | Inês | Tudo: vídeos, tags, clientes, analytics, configurações |
+| `client` | Donos de loja | Ver vídeos |
 
 ### 3.6 Cliente — Experiência
 
@@ -84,9 +88,8 @@ Plataforma de vídeo-formação para **donos de lojas Shopify recém-criadas** p
 1. **Vídeos** — CRUD, atribuir tags, marcar welcome
 2. **Tags/Categorias** — CRUD, reordenar, cor/ícone
 3. **Clientes** — convidar, listar, desativar, ver actividade
-4. **Dúvidas** — inbox, responder com Tiptap, marcar resolvida
-5. **Analytics** — vídeos mais vistos, clientes mais activos, vídeos com mais dúvidas
-6. **Configurações** — branding (placeholder, fixo para Inês), página inicial em destaque
+4. **Analytics** — vídeos mais vistos, clientes mais activos
+5. **Configurações** — branding (placeholder, fixo para Inês), página inicial em destaque
 
 ### 3.8 Landing Pública
 
@@ -130,10 +133,8 @@ Plataforma de vídeo-formação para **donos de lojas Shopify recém-criadas** p
 ```
 users         { clerkId, email, name, role, isActive, lastSeenAt }
 videos        { title, description, bunnyVideoId, thumbnailUrl, duration, isPublished, isWelcome }
-tags          { name, slug, color, icon, order }
+tags          { name, slug, color, icon, order, isPrivate?, allowedUserIds? }
 videoTags     { videoId, tagId }                              // M:N
-questions     { videoId, askedBy, questionContent (Tiptap JSON), answeredBy, answerContent, status }
-attachments   { questionId, storageId, isAnswer }
 videoViews    { videoId, userId, viewedAt, progressSeconds }  // tracking + "continuar"
 settings      { key, value }
 ```
@@ -141,7 +142,6 @@ settings      { key, value }
 Indexes obrigatórios:
 - `users.by_clerk_id`, `users.by_role`
 - `videos.by_published`, `videos.search_videos` (search index)
-- `questions.by_status`, `questions.by_video`, `questions.by_user`
 - `videoTags.by_video`, `videoTags.by_tag`
 
 ### 5.2 Routes Next.js
@@ -159,16 +159,13 @@ app/
 │   ├── page.tsx                # Homepage
 │   ├── search/page.tsx
 │   ├── tag/[slug]/page.tsx
-│   ├── video/[id]/page.tsx
-│   └── conta/page.tsx
+│   └── video/[id]/page.tsx
 ├── admin/
 │   ├── page.tsx                # Dashboard
 │   ├── videos/[...]
 │   ├── tags/[...]
 │   ├── clientes/[...]
-│   ├── duvidas/[...]
 │   ├── analytics/page.tsx
-│   ├── equipa/page.tsx
 │   └── configuracoes/page.tsx
 └── api/
     └── webhooks/clerk/route.ts # Sync Clerk → Convex
@@ -177,8 +174,7 @@ app/
 ### 5.3 Middleware & Guards
 
 - **Clerk middleware** protege `/app/*` e `/admin/*`
-- **Role guard** em `/admin/*` — só `admin` ou `editor`
-- **Editor sub-guard** — editor só acede a `/admin/duvidas/*`
+- **Role guard** em `/admin/*` — só `admin`
 - Marketing routes (`/`, `/faq`, `/sobre`) públicas
 
 ### 5.4 Bunny.net Integration
@@ -199,9 +195,9 @@ app/
 | **1. Auth & Roles** | Clerk middleware, webhooks Clerk→Convex, role guards, páginas sign-in/up | 2 dias |
 | **2. Admin: Vídeos & Tags** | CRUD vídeos (paste Bunny ID), CRUD tags, M:N videoTags, welcome flag | 3 dias |
 | **3. Cliente: Catálogo & Player** | Homepage (welcome + tags + search), página de tag, página de vídeo, related auto | 3 dias |
-| **4. Q&A** | Tiptap editor, image upload Convex, criar dúvida, admin inbox, responder, status, badges | 2-3 dias |
+| **4. Q&A** _(removido 2026-05-14)_ | Tiptap editor, image upload Convex, criar dúvida, admin inbox, responder, status, badges | 2-3 dias |
 | **5. Clientes (admin)** | Convidar via Clerk, lista, desativar, activity tracking | 1 dia |
-| **6. Analytics & Configurações** | Top vídeos, clientes activos, vídeos com mais dúvidas, settings | 2 dias |
+| **6. Analytics & Configurações** | Top vídeos, clientes activos, settings | 2 dias |
 | **7. Landing pública** | Hero, sobre, FAQ, prova social, SEO | 2 dias |
 | **8. Polish & onboarding** | Welcome video integration, mobile responsive, dark patterns audit | 1 dia |
 

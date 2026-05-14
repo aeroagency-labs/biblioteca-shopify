@@ -34,7 +34,7 @@ async function requireAdminViaQuery(ctx: ActionCtx) {
 }
 
 /**
- * Convidar cliente (ou editor) por email. Clerk envia o email automaticamente
+ * Convidar cliente (ou admin) por email. Clerk envia o email automaticamente
  * com link de aceitação.
  *
  * O role é gravado em `publicMetadata.role` — assim que o user aceita e faz
@@ -45,11 +45,7 @@ export const invite = action({
   args: {
     email: v.string(),
     role: v.optional(
-      v.union(
-        v.literal("client"),
-        v.literal("editor"),
-        v.literal("admin"),
-      ),
+      v.union(v.literal("client"), v.literal("admin")),
     ),
   },
   returns: v.object({

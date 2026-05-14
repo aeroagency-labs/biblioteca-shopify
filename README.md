@@ -18,7 +18,7 @@ Morais (Shopify Partner & Web Design).
 
 ## Stack
 
-Next.js 16 · React 19 · Tailwind v4 · shadcn/ui · Convex · Clerk · Tiptap ·
+Next.js 16 · React 19 · Tailwind v4 · shadcn/ui · Convex · Clerk ·
 Bunny.net Stream · Vercel · Conductor (workspace por feature).
 
 ## Estado actual
@@ -28,8 +28,10 @@ Bunny.net Stream · Vercel · Conductor (workspace por feature).
 ✅ Fase 1  Auth & Roles   Clerk + Convex sync + role guards
 ✅ Fase 2  Admin CRUD     Vídeos + Tags com formulários completos
 ✅ Fase 3  Cliente UX     Catálogo + Player + Search + Related
-⏭️ Fase 4  Q&A            Tiptap + dúvidas + anexos + badges
-⏭️ Fase 5+ ...
+✅ Fase 5+ ...
+✅ Fase 9  Deploy + iter  Vercel/Convex prod, Bunny picker, private tags
+
+(Fase 4 Q&A foi construída e removida em 2026-05-14 — ver PROGRESS.md.)
 ```
 
 Detalhe completo em [PROGRESS.md](./PROGRESS.md).
