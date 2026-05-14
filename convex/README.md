@@ -15,10 +15,9 @@ Adicione `NEXT_PUBLIC_CONVEX_URL` ao `.env.local` quando o comando o pedir.
 
 Ver [`schema.ts`](./schema.ts). Tabelas principais:
 
-- `users` — espelho do Clerk + roles (admin/editor/client)
+- `users` — espelho do Clerk + roles (admin/client)
 - `videos` — metadados (Bunny.net IDs)
 - `tags` + `videoTags` — categorias (M:N)
-- `questions` + `questionAttachments` — Q&A one-shot com anexos
 - `videoViews` — tracking
 - `settings` — config global
 

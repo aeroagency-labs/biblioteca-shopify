@@ -6,11 +6,9 @@ import { v } from "convex/values";
  *
  * Decisões fixadas no BRIEF.md:
  * - 1 conta por cliente, sem multi-user
- * - Roles: admin (Inês), editor (equipa), client (donos de loja)
+ * - Roles: admin (Inês), client (donos de loja)
  * - Catálogo plano com múltiplas tags por vídeo (M:N)
- * - Q&A one-shot (sem threading)
  * - Vídeos hospedados em Bunny.net (apenas guardamos IDs)
- * - Anexos em dúvidas via Convex File Storage
  */
 export default defineSchema({
   /**
@@ -23,11 +21,7 @@ export default defineSchema({
     name: v.optional(v.string()),
     avatarUrl: v.optional(v.string()),
 
-    role: v.union(
-      v.literal("admin"),
-      v.literal("editor"),
-      v.literal("client"),
-    ),
+    role: v.union(v.literal("admin"), v.literal("client")),
     isActive: v.boolean(),
 
     invitedBy: v.optional(v.id("users")),
@@ -98,49 +92,6 @@ export default defineSchema({
     .index("by_video", ["videoId"])
     .index("by_tag", ["tagId"])
     .index("by_video_tag", ["videoId", "tagId"]),
-
-  /**
-   * Questions — Q&A por vídeo. One-shot (decisão 8A.i): cliente pergunta, admin/editor responde, fecha.
-   * Conteúdo Tiptap guardado como JSON serializado (string) — flexibilidade total para schema Tiptap.
-   */
-  questions: defineTable({
-    /**
-     * `videoId` opcional — quando indefinido é uma "dúvida geral"
-     * (não está ligada a um vídeo específico). Útil para perguntas
-     * que aparecem na home.
-     */
-    videoId: v.optional(v.id("videos")),
-    askedBy: v.id("users"),
-    questionContent: v.string(),
-
-    answeredBy: v.optional(v.id("users")),
-    answerContent: v.optional(v.string()),
-    answeredAt: v.optional(v.number()),
-
-    status: v.union(
-      v.literal("open"),
-      v.literal("answered"),
-      v.literal("resolved"),
-    ),
-  })
-    .index("by_video", ["videoId"])
-    .index("by_user", ["askedBy"])
-    .index("by_status", ["status"])
-    .index("by_video_status", ["videoId", "status"]),
-
-  /**
-   * Question attachments — screenshots em dúvidas (decisão 10B.i).
-   * Armazenado em Convex File Storage; isAnswer distingue se foi anexo da pergunta ou da resposta.
-   */
-  questionAttachments: defineTable({
-    questionId: v.id("questions"),
-    storageId: v.id("_storage"),
-    filename: v.string(),
-    contentType: v.string(),
-    size: v.number(),
-    isAnswer: v.boolean(),
-    uploadedBy: v.id("users"),
-  }).index("by_question", ["questionId"]),
 
   /**
    * Video views — tracking simples para analytics e "última visita".

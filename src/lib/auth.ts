@@ -1,7 +1,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 
-export type Role = "admin" | "editor" | "client";
+export type Role = "admin" | "client";
 
 /**
  * Lê o role do session claim. Default: "client".
@@ -10,7 +10,7 @@ export type Role = "admin" | "editor" | "client";
 export async function getRole(): Promise<Role> {
   const { sessionClaims } = await auth();
   const raw = (sessionClaims?.metadata as { role?: string } | undefined)?.role;
-  if (raw === "admin" || raw === "editor") return raw;
+  if (raw === "admin") return "admin";
   return "client";
 }
 
@@ -25,20 +25,7 @@ export async function requireUser() {
 }
 
 /**
- * Garante que o caller é admin OU editor (acesso a /admin).
- * Editor tem permissões reduzidas — verificação fina por feature.
- */
-export async function requireStaff() {
-  const userId = await requireUser();
-  const role = await getRole();
-  if (role !== "admin" && role !== "editor") {
-    redirect("/app");
-  }
-  return { userId, role };
-}
-
-/**
- * Garante que o caller é admin (operações sensíveis: gestão de clientes, equipa, settings).
+ * Garante que o caller é admin (acesso a /admin).
  */
 export async function requireAdmin() {
   const userId = await requireUser();

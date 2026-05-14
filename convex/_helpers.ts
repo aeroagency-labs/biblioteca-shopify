@@ -4,7 +4,7 @@ import type { QueryCtx, MutationCtx } from "./_generated/server";
  * Helpers partilhados — reduzem duplicação de role checks.
  */
 
-export type Role = "admin" | "editor" | "client";
+export type Role = "admin" | "client";
 
 export async function getCurrentUserOrThrow(
   ctx: QueryCtx | MutationCtx,
@@ -39,9 +39,6 @@ export async function requireRole(
 export const requireAdmin = (ctx: QueryCtx | MutationCtx) =>
   requireRole(ctx, ["admin"]);
 
-export const requireStaff = (ctx: QueryCtx | MutationCtx) =>
-  requireRole(ctx, ["admin", "editor"]);
-
 /**
  * Para queries com role check soft (não throw, retorna null/[] se não autorizado).
  */
@@ -57,13 +54,13 @@ export async function getCurrentUser(ctx: QueryCtx | MutationCtx) {
 /**
  * Visibilidade de uma tag para um user específico.
  * - Tags públicas → visíveis a todos
- * - Tags privadas → só visíveis a staff E aos clientes em `allowedUserIds`
+ * - Tags privadas → só visíveis a admin E aos clientes em `allowedUserIds`
  */
 export function isTagVisibleTo(
   tag: { isPrivate?: boolean; allowedUserIds?: Array<unknown> },
   user: { _id: unknown; role: Role },
 ): boolean {
-  if (user.role === "admin" || user.role === "editor") return true;
+  if (user.role === "admin") return true;
   if (!tag.isPrivate) return true;
   return (tag.allowedUserIds ?? []).some((id) => id === user._id);
 }
@@ -80,7 +77,7 @@ export async function isVideoVisibleTo(
   videoId: import("./_generated/dataModel").Id<"videos">,
   user: { _id: import("./_generated/dataModel").Id<"users">; role: Role },
 ): Promise<boolean> {
-  if (user.role === "admin" || user.role === "editor") return true;
+  if (user.role === "admin") return true;
 
   const rels = await ctx.db
     .query("videoTags")

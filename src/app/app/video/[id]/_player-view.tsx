@@ -5,24 +5,16 @@ import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
-import { ArrowLeft, MessageCircle } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 import { BunnyPlayer } from "@/components/bunny-player";
 import { VideoCard } from "@/components/video-card";
-import { QuestionThread } from "@/components/question-thread";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function VideoPlayerView({ videoId }: { videoId: Id<"videos"> }) {
   const video = useQuery(api.videos.getById, { videoId });
   const related = useQuery(api.videos.listRelated, { videoId, limit: 4 });
-  const counts = useQuery(api.questions.countByVideo, { videoId });
   const markView = useMutation(api.videos.markView);
 
   useEffect(() => {
@@ -93,32 +85,15 @@ export function VideoPlayerView({ videoId }: { videoId: Id<"videos"> }) {
         </div>
       </div>
 
-      <Tabs defaultValue="description" className="mt-8">
-        <TabsList>
-          <TabsTrigger value="description">Descrição</TabsTrigger>
-          <TabsTrigger value="questions">
-            <MessageCircle className="size-4 mr-1" />
-            Dúvidas
-            {counts && counts.open + counts.answered > 0 && (
-              <span className="ml-2 rounded-full bg-foreground px-1.5 py-0.5 text-[10px] leading-none text-background">
-                {counts.open + counts.answered}
-              </span>
-            )}
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="description" className="mt-4">
-          {video.description ? (
-            <p className="whitespace-pre-line text-foreground/80 leading-relaxed">
-              {video.description}
-            </p>
-          ) : (
-            <p className="text-muted-foreground">Sem descrição.</p>
-          )}
-        </TabsContent>
-        <TabsContent value="questions" className="mt-4">
-          <QuestionThread videoId={videoId} canAsk />
-        </TabsContent>
-      </Tabs>
+      <div className="mt-8">
+        {video.description ? (
+          <p className="whitespace-pre-line text-foreground/80 leading-relaxed">
+            {video.description}
+          </p>
+        ) : (
+          <p className="text-muted-foreground">Sem descrição.</p>
+        )}
+      </div>
 
       {/* Related */}
       {related && related.length > 0 && (

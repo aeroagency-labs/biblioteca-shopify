@@ -3,7 +3,7 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 /**
  * Next.js 16 proxy (antigo middleware).
  * - `/app/*` e `/admin/*` exigem login.
- * - `/admin/*` exige role admin OU editor (verificação granular feita server-side).
+ * - `/admin/*` exige role admin (verificação granular feita server-side).
  *
  * O role vem do JWT claim `metadata.role` (configurar no Clerk JWT template).
  */
@@ -21,7 +21,7 @@ export default clerkMiddleware(async (auth, req) => {
       sessionClaims?.metadata as { role?: string } | undefined
     )?.role;
 
-    if (role !== "admin" && role !== "editor") {
+    if (role !== "admin") {
       return Response.redirect(new URL("/app", req.url));
     }
   }

@@ -9,7 +9,7 @@ import {
 import type { Id, Doc } from "./_generated/dataModel";
 
 /**
- * Lista vídeos. Cliente vê apenas publicados; admin/editor vê todos por default.
+ * Lista vídeos. Cliente vê apenas publicados; admin vê todos por default.
  * Cada vídeo retorna com as tags pré-resolvidas (M:N join hand-rolled).
  */
 export const list = query({
@@ -391,20 +391,6 @@ export const remove = mutation({
       .withIndex("by_video", (q) => q.eq("videoId", args.videoId))
       .collect();
     for (const r of relations) await ctx.db.delete(r._id);
-
-    // Apaga questions ligadas
-    const questions = await ctx.db
-      .query("questions")
-      .withIndex("by_video", (q) => q.eq("videoId", args.videoId))
-      .collect();
-    for (const q of questions) {
-      const attachments = await ctx.db
-        .query("questionAttachments")
-        .withIndex("by_question", (qa) => qa.eq("questionId", q._id))
-        .collect();
-      for (const a of attachments) await ctx.db.delete(a._id);
-      await ctx.db.delete(q._id);
-    }
 
     // Apaga views
     const views = await ctx.db

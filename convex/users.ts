@@ -49,8 +49,7 @@ export const upsertFromIdentity = mutation({
         : typeof claims.role === "string"
           ? claims.role
           : "client";
-    const role: "admin" | "editor" | "client" =
-      rawRole === "admin" || rawRole === "editor" ? rawRole : "client";
+    const role: "admin" | "client" = rawRole === "admin" ? "admin" : "client";
 
     const email = identity.email ?? "";
     const fallbackName = [identity.givenName, identity.familyName]
@@ -94,11 +93,7 @@ export const upsertFromIdentity = mutation({
 export const setRole = mutation({
   args: {
     userId: v.id("users"),
-    role: v.union(
-      v.literal("admin"),
-      v.literal("editor"),
-      v.literal("client"),
-    ),
+    role: v.union(v.literal("admin"), v.literal("client")),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -147,7 +142,7 @@ export const setActive = mutation({
 });
 
 /**
- * Admin/editor: lista todos os utilizadores.
+ * Admin: lista todos os utilizadores.
  */
 export const list = query({
   args: {},
@@ -160,9 +155,7 @@ export const list = query({
       .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
       .first();
 
-    if (!caller || (caller.role !== "admin" && caller.role !== "editor")) {
-      return [];
-    }
+    if (!caller || caller.role !== "admin") return [];
 
     return await ctx.db.query("users").collect();
   },
@@ -171,7 +164,7 @@ export const list = query({
 /**
  * Admin: lista clientes (role=client) enriquecida com:
  * - viewsLast30d  — contagem de videoViews na janela
- * - openQuestions — dúvidas abertas pelo user ainda em aberto/respondidas
+ * - totalViews    — contagem total de videoViews
  *
  * Usado na tabela de `/admin/clientes`.
  */
@@ -203,48 +196,13 @@ export const listClientsWithActivity = query({
           .collect();
         const recentViews = views.filter((v) => v.viewedAt >= cutoff).length;
 
-        const questions = await ctx.db
-          .query("questions")
-          .withIndex("by_user", (q) => q.eq("askedBy", u._id))
-          .collect();
-        const openQuestions = questions.filter(
-          (q) => q.status !== "resolved",
-        ).length;
-
         return {
           ...u,
           viewsLast30d: recentViews,
           totalViews: views.length,
-          openQuestions,
         };
       }),
     );
   },
 });
 
-/**
- * Lista equipa (role admin/editor). Usada em /admin/equipa (Fase 6).
- * Já útil para diferenciar staff dos clientes em listagens.
- */
-export const listStaff = query({
-  args: {},
-  handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) return [];
-    const caller = await ctx.db
-      .query("users")
-      .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
-      .first();
-    if (!caller || caller.role !== "admin") return [];
-
-    const admins = await ctx.db
-      .query("users")
-      .withIndex("by_role", (q) => q.eq("role", "admin"))
-      .collect();
-    const editors = await ctx.db
-      .query("users")
-      .withIndex("by_role", (q) => q.eq("role", "editor"))
-      .collect();
-    return [...admins, ...editors];
-  },
-});

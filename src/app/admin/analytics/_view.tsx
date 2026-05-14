@@ -6,7 +6,6 @@ import { api } from "../../../../convex/_generated/api";
 import {
   Eye,
   Film,
-  HelpCircle,
   PlayCircle,
   Users as UsersIcon,
 } from "lucide-react";
@@ -23,96 +22,52 @@ import {
 export function AnalyticsView() {
   const summary = useQuery(api.analytics.summary);
   const top = useQuery(api.analytics.topVideos);
-  const confused = useQuery(api.analytics.videosWithOpenQuestions);
   const active = useQuery(api.analytics.recentlyActiveClients);
 
   return (
     <div className="space-y-8">
       <SummaryCards summary={summary} />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card
-          title="Vídeos mais vistos"
-          loading={top === undefined}
-          isEmpty={!!top && top.length === 0}
-          empty="Sem visualizações ainda."
-        >
-          {top && top.length > 0 && (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Vídeo</TableHead>
-                  <TableHead className="text-right">Vistas</TableHead>
+      <Card
+        title="Vídeos mais vistos"
+        loading={top === undefined}
+        isEmpty={!!top && top.length === 0}
+        empty="Sem visualizações ainda."
+      >
+        {top && top.length > 0 && (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Vídeo</TableHead>
+                <TableHead className="text-right">Vistas</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {top.map((v) => (
+                <TableRow key={v._id}>
+                  <TableCell className="font-medium">
+                    <Link
+                      href={`/admin/videos`}
+                      className="inline-flex items-center gap-2 hover:underline"
+                    >
+                      <PlayCircle className="size-4 text-muted-foreground" />
+                      <span className="truncate">{v.title}</span>
+                      {!v.isPublished && (
+                        <span className="rounded-full bg-muted px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-muted-foreground">
+                          rascunho
+                        </span>
+                      )}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {v.views}
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {top.map((v) => (
-                  <TableRow key={v._id}>
-                    <TableCell className="font-medium">
-                      <Link
-                        href={`/admin/videos`}
-                        className="inline-flex items-center gap-2 hover:underline"
-                      >
-                        <PlayCircle className="size-4 text-muted-foreground" />
-                        <span className="truncate">{v.title}</span>
-                        {!v.isPublished && (
-                          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-muted-foreground">
-                            rascunho
-                          </span>
-                        )}
-                      </Link>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {v.views}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </Card>
-
-        <Card
-          title="Vídeos com mais dúvidas"
-          loading={confused === undefined}
-          isEmpty={!!confused && confused.length === 0}
-          empty="Sem dúvidas em aberto. Os clientes estão a perceber tudo."
-          hint="Sinal de que pode valer a pena rever a explicação ou gravar follow-up."
-        >
-          {confused && confused.length > 0 && (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Vídeo</TableHead>
-                  <TableHead className="text-right">Em aberto</TableHead>
-                  <TableHead className="text-right">Respondidas</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {confused.map((v) => (
-                  <TableRow key={v._id}>
-                    <TableCell className="font-medium">
-                      <Link
-                        href={`/app/video/${v._id}`}
-                        target="_blank"
-                        className="inline-flex items-center gap-2 hover:underline"
-                      >
-                        <span className="truncate">{v.title}</span>
-                      </Link>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-foreground">
-                      {v.open}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-muted-foreground">
-                      {v.answered}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </Card>
-      </div>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Card>
 
       <Card
         title="Clientes mais activos (30d)"
@@ -157,15 +112,15 @@ function SummaryCards({
 }) {
   if (summary === undefined) {
     return (
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
           <Skeleton key={i} className="h-24 rounded-md" />
         ))}
       </div>
     );
   }
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <Stat
         icon={Eye}
         label="Vistas (7d)"
@@ -176,11 +131,6 @@ function SummaryCards({
         icon={UsersIcon}
         label="Clientes activos (7d)"
         value={`${summary.activeClientsLast7d} / ${summary.totalClients}`}
-      />
-      <Stat
-        icon={HelpCircle}
-        label="Dúvidas a aguardar fecho"
-        value={summary.openQuestions}
       />
       <Stat
         icon={Film}

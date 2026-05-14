@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { UserButton } from "@clerk/nextjs";
 import { requireUser } from "@/lib/auth";
-import { ClientQuestionsLink } from "@/components/client-questions-link";
 import { NoticeBanner } from "@/components/notice-banner";
 
 export default async function ClientLayout({
@@ -30,7 +29,6 @@ export default async function ClientLayout({
             </Link>
           </div>
           <div className="flex items-center gap-2">
-            <ClientQuestionsLink />
             <UserButton
               appearance={{
                 elements: {
