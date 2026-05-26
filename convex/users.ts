@@ -1,5 +1,35 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+
+function readMetadataString(value: unknown) {
+  return typeof value === "string" && value.trim().length > 0
+    ? value.trim()
+    : undefined;
+}
+
+function readMetadataTagIds(value: unknown): Id<"tags">[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((id): id is Id<"tags"> => typeof id === "string");
+}
+
+async function grantPrivateTagAccess(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  tagIds: Id<"tags">[],
+) {
+  for (const tagId of Array.from(new Set(tagIds))) {
+    const tag = await ctx.db.get(tagId);
+    if (!tag?.isPrivate) continue;
+
+    const allowedUserIds = tag.allowedUserIds ?? [];
+    if (allowedUserIds.includes(userId)) continue;
+
+    await ctx.db.patch(tag._id, {
+      allowedUserIds: [...allowedUserIds, userId],
+    });
+  }
+}
 
 /**
  * Lê o utilizador actualmente autenticado.
@@ -40,7 +70,12 @@ export const upsertFromIdentity = mutation({
     // Fallback: procurar `role` top-level se algum dia o token tiver
     // outro shape.
     const claims = identity as typeof identity & {
-      metadata?: { role?: unknown };
+      metadata?: {
+        role?: unknown;
+        clientName?: unknown;
+        brandName?: unknown;
+        privateTagIds?: unknown;
+      };
       role?: unknown;
     };
     const rawRole =
@@ -52,10 +87,13 @@ export const upsertFromIdentity = mutation({
     const role: "admin" | "client" = rawRole === "admin" ? "admin" : "client";
 
     const email = identity.email ?? "";
+    const metadataName = readMetadataString(claims.metadata?.clientName);
+    const brandName = readMetadataString(claims.metadata?.brandName);
+    const privateTagIds = readMetadataTagIds(claims.metadata?.privateTagIds);
     const fallbackName = [identity.givenName, identity.familyName]
       .filter(Boolean)
       .join(" ");
-    const name = identity.name ?? (fallbackName || undefined);
+    const name = metadataName ?? identity.name ?? (fallbackName || undefined);
     const avatarUrl = identity.pictureUrl ?? undefined;
 
     const existing = await ctx.db
@@ -67,22 +105,27 @@ export const upsertFromIdentity = mutation({
       await ctx.db.patch(existing._id, {
         email,
         name,
+        ...(brandName ? { brandName } : {}),
         avatarUrl,
         role,
         lastSeenAt: Date.now(),
       });
+      await grantPrivateTagAccess(ctx, existing._id, privateTagIds);
       return existing._id;
     }
 
-    return await ctx.db.insert("users", {
+    const userId = await ctx.db.insert("users", {
       clerkId: identity.subject,
       email,
       name,
+      brandName,
       avatarUrl,
       role,
       isActive: true,
       lastSeenAt: Date.now(),
     });
+    await grantPrivateTagAccess(ctx, userId, privateTagIds);
+    return userId;
   },
 });
 
@@ -205,4 +248,3 @@ export const listClientsWithActivity = query({
     );
   },
 });
-
