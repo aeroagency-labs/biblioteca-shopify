@@ -11,7 +11,7 @@ produção.
 
 ```
 1. Convex cloud         (5 min)  → app deixa de depender de localhost
-2. Clerk credentials    (3 min)  → recolher chaves reais
+2. Clerk production     (10 min) → activar instance prod + recolher chaves live
 3. Bunny library        (já feito) → confirmar
 4. Vercel link          (1 min)  → criar projecto
 5. Push env vars        (3 min)  → script helper inclui
@@ -57,9 +57,12 @@ npx convex dev
 grep CONVEX .env.local
 
 # 1.4 Set env vars no Convex deployment cloud
-npx convex env set CLERK_JWT_ISSUER_DOMAIN https://renewed-werewolf-7.clerk.accounts.dev
-# Vais precisar disto na fase 5 (convites por Clerk SDK):
-npx convex env set CLERK_SECRET_KEY <sk_test_da_clerk>
+# Clerk production issuer: Clerk Dashboard → JWT Templates → convex → Issuer URL.
+# Em produção costuma ser https://clerk.<teu-dominio>.
+npx convex env set CLERK_JWT_ISSUER_DOMAIN https://clerk.<teu-dominio>
+# Convites por Clerk SDK correm no Convex, portanto a live secret key tem
+# de existir também no Convex deployment.
+npx convex env set CLERK_SECRET_KEY <sk_live_da_clerk_prod>
 npx convex env set SITE_URL https://biblioteca-shopify.vercel.app
 
 # 1.5 Confirmar que convex/_generated/ está committed
@@ -72,23 +75,50 @@ git status convex/_generated/
 
 ---
 
-## 2. Clerk credentials (BLOQUEADOR)
+## 2. Clerk production (BLOQUEADOR)
 
-A `.env.local` actual ainda tem `pk_test_REPLACE_ME` em
-`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`. Tem de ser substituído.
+Para produção não uses a instance Development nem keyless mode. A Clerk
+production usa chaves `pk_live_...` / `sk_live_...` e um issuer diferente
+do dev.
 
-```bash
-# Vai a https://dashboard.clerk.com → app actual → API Keys
-# Copia "Publishable key" (pk_test_...) e "Secret key" (sk_test_...)
-```
+No Clerk dashboard:
 
-Edita `.env.local` e substitui as duas linhas. Confirma com:
+1. No topo do dashboard, muda de **Development** para **Production** ou
+   cria a production instance.
+2. Em **Domains**, configura o domínio público. Para uma production
+   instance real, usa um domínio teu e segue os DNS records indicados
+   pela Clerk.
+3. Em **API Keys**, copia:
+   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_...`
+   - `CLERK_SECRET_KEY=sk_live_...`
+4. Em **JWT Templates**, cria/confirma o template `convex`.
+   Copia o **Issuer URL** production.
+5. Em **Sessions → Customize session token**, confirma que existe:
+   ```json
+   { "metadata": "{{user.public_metadata}}" }
+   ```
+6. Em **Users → <o teu user> → Public metadata**, define:
+   ```json
+   { "role": "admin" }
+   ```
+
+Edita `.env.local` e substitui as duas chaves Clerk pelas live keys.
+Confirma sem imprimir os secrets completos:
 
 ```bash
 grep "^NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY\|^CLERK_SECRET_KEY" .env.local | cut -c1-50
 ```
 
-Não devem começar por `pk_test_REPLACE_` nem `sk_test_REPLACE_`.
+Devem começar por `pk_live_` e `sk_live_`.
+
+Actualiza também o Convex production deployment:
+
+```bash
+npx convex env set CLERK_JWT_ISSUER_DOMAIN https://clerk.<teu-dominio>
+npx convex env set CLERK_SECRET_KEY <sk_live_da_clerk_prod>
+npx convex env set SITE_URL https://biblioteca-shopify.vercel.app
+npx convex deploy
+```
 
 **Webhook secret:** Só é necessário se quiseres o handler em
 `/api/webhooks/clerk` (sync de user.deleted). Decisão BRIEF: adiado
@@ -182,13 +212,15 @@ session token).
 
 No Clerk dashboard:
 
-1. **Domains:** adicionar o domínio de preview/produção da Vercel
-   (ex: `biblioteca-shopify.vercel.app`).
+1. **Domains:** confirmar o domínio production e DNS records.
 2. **Sessions → Customize session token:** confirmar que tem o claim
    `{ "metadata": "{{user.public_metadata}}" }`.
 3. **Users → \<o teu user\> → Public metadata:** definir
    `{ "role": "admin" }`.
-4. **Allowed origins** se houver lista — incluir o domínio Vercel.
+4. **Allowed origins / redirect URLs** se houver lista — incluir o domínio
+   production e os paths `/sign-in`, `/sign-up` e `/app`.
+5. **JWT Templates → convex:** confirmar que o Issuer URL production é o
+   mesmo valor definido em `CLERK_JWT_ISSUER_DOMAIN` no Convex production.
 
 ---
 
@@ -215,13 +247,15 @@ Ou via dashboard: Promote to Production no deployment de preview.
 **"Could not find Convex deployment"** em build  
 → `NEXT_PUBLIC_CONVEX_URL` aponta para localhost. Re-fazer fase 1.
 
-**Clerk "wrong issuer"**  
-→ JWT template `convex` em falta no Clerk, ou `CLERK_JWT_ISSUER_DOMAIN`
-  no Convex env diferente do issuer real do Clerk.
+**Clerk "wrong issuer" / Convex `isAuthenticated: false` após login**
+→ JWT template `convex` em falta no Clerk production, ou
+  `CLERK_JWT_ISSUER_DOMAIN` no Convex production diferente do issuer real
+  do Clerk production.
 
 **Convites por email não chegam**  
-→ Action `users.invite` precisa de `CLERK_SECRET_KEY` no Convex env
-  (não no Vercel — é o Convex que faz a chamada). Confirmar com
+→ Action `users.invite` precisa de `CLERK_SECRET_KEY=sk_live_...` no
+  Convex env. A Next app também precisa da live secret key na Vercel, mas
+  os convites são chamados a partir do Convex. Confirmar com
   `npx convex env list`.
 
 **OG image em branco / 500**  
@@ -258,11 +292,15 @@ Para o deployment Convex actualizar automaticamente em cada push:
 ## Checklist final
 
 - [ ] Convex cloud linked (`grep CONVEX_DEPLOYMENT .env.local` ≠ anonymous)
-- [ ] Clerk pk + sk reais em `.env.local`
+- [ ] Clerk production instance activa
+- [ ] Clerk `pk_live_` + `sk_live_` em `.env.local`
+- [ ] Clerk `pk_live_` + `sk_live_` na Vercel production
+- [ ] Convex production env tem `CLERK_JWT_ISSUER_DOMAIN` production
+- [ ] Convex production env tem `CLERK_SECRET_KEY=sk_live_...`
 - [ ] `vercel link` feito
 - [ ] `./scripts/push-vercel-env.sh` corrido sem erros
 - [ ] Preview deploy passa (sign-in funciona, Convex liga)
-- [ ] Clerk JWT template `convex` confirmado
+- [ ] Clerk production JWT template `convex` confirmado
 - [ ] `role: admin` no teu user
 - [ ] `vercel --prod` corrido
 - [ ] Domínio público adicionado a Clerk Allowed origins

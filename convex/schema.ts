@@ -19,6 +19,7 @@ export default defineSchema({
     clerkId: v.string(),
     email: v.string(),
     name: v.optional(v.string()),
+    brandName: v.optional(v.string()),
     avatarUrl: v.optional(v.string()),
 
     role: v.union(v.literal("admin"), v.literal("client")),

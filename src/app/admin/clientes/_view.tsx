@@ -12,6 +12,7 @@ import {
   Clock,
   Copy,
   Eye,
+  Lock,
   Mail,
   Plus,
   Trash2,
@@ -22,6 +23,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -84,7 +86,7 @@ export function ClientsAdminView() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Cliente</TableHead>
+                  <TableHead>Cliente / marca</TableHead>
                   <TableHead>Última visita</TableHead>
                   <TableHead className="text-right">Vistas (30d)</TableHead>
                   <TableHead>Estado</TableHead>
@@ -125,13 +127,17 @@ function ClientRow({ client }: { client: ClientRowItem }) {
   const lastSeen = client.lastSeenAt
     ? formatRelative(client.lastSeenAt)
     : "Nunca";
+  const displayName = client.brandName ?? client.name ?? "—";
+  const details = client.name
+    ? `${client.name} · ${client.email}`
+    : client.email;
 
   return (
     <TableRow className={!client.isActive ? "opacity-60" : undefined}>
       <TableCell className="font-medium">
         <div className="flex flex-col">
-          <span>{client.name ?? "—"}</span>
-          <span className="text-xs text-muted-foreground">{client.email}</span>
+          <span>{displayName}</span>
+          <span className="text-xs text-muted-foreground">{details}</span>
         </div>
       </TableCell>
       <TableCell className="text-sm text-muted-foreground">
@@ -225,26 +231,46 @@ function ClientRow({ client }: { client: ClientRowItem }) {
 
 const inviteSchema = z.object({
   email: z.string().email("Email inválido"),
+  name: z.string().trim().min(1, "Nome do cliente obrigatório").max(80),
+  brandName: z.string().trim().min(1, "Nome de marca obrigatório").max(80),
+  privateTagIds: z.array(z.string()),
 });
 
 function InviteDialog() {
   const invite = useAction(api.usersAdmin.invite);
+  const tags = useQuery(api.tags.list);
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [lastInviteUrl, setLastInviteUrl] = useState<string | null>(null);
+  const privateTags = (tags ?? []).filter((tag) => tag.isPrivate);
 
   const form = useForm<z.infer<typeof inviteSchema>>({
     resolver: zodResolver(inviteSchema),
-    defaultValues: { email: "" },
+    defaultValues: {
+      email: "",
+      name: "",
+      brandName: "",
+      privateTagIds: [],
+    },
   });
 
   async function onSubmit(values: z.infer<typeof inviteSchema>) {
     setSubmitting(true);
     try {
-      const result = await invite({ email: values.email });
+      const result = await invite({
+        email: values.email,
+        name: values.name,
+        brandName: values.brandName,
+        privateTagIds: values.privateTagIds as Id<"tags">[],
+      });
       toast.success("Convite enviado por email");
       setLastInviteUrl(result.url ?? null);
-      form.reset({ email: "" });
+      form.reset({
+        email: "",
+        name: "",
+        brandName: "",
+        privateTagIds: [],
+      });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Erro ao convidar");
     } finally {
@@ -266,7 +292,7 @@ function InviteDialog() {
           Convidar cliente
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Convidar cliente</DialogTitle>
           <DialogDescription>
@@ -293,6 +319,90 @@ function InviteDialog() {
                       {...field}
                     />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nome do cliente</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="Inês Silva"
+                      autoComplete="off"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="brandName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nome de marca</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="Loja da Inês"
+                      autoComplete="off"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="privateTagIds"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Categorias privadas</FormLabel>
+                  <div className="max-h-56 space-y-1 overflow-y-auto rounded-md border-2 border-ink/15 bg-card p-3">
+                    {tags === undefined ? (
+                      <p className="text-sm text-muted-foreground">
+                        A carregar categorias…
+                      </p>
+                    ) : privateTags.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        Ainda não existem categorias privadas.
+                      </p>
+                    ) : (
+                      privateTags.map((tag) => {
+                        const checked = field.value.includes(tag._id);
+                        return (
+                          <label
+                            key={tag._id}
+                            className="flex cursor-pointer items-center gap-2 rounded p-1 hover:bg-muted"
+                          >
+                            <Checkbox
+                              checked={checked}
+                              onCheckedChange={(state) => {
+                                if (state) {
+                                  field.onChange([...field.value, tag._id]);
+                                } else {
+                                  field.onChange(
+                                    field.value.filter((id) => id !== tag._id),
+                                  );
+                                }
+                              }}
+                            />
+                            <span className="flex min-w-0 items-center gap-2 text-sm">
+                              <Lock className="size-3.5 shrink-0 text-muted-foreground" />
+                              <span className="truncate font-medium">
+                                {tag.name}
+                              </span>
+                            </span>
+                          </label>
+                        );
+                      })
+                    )}
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
@@ -352,6 +462,9 @@ function PendingInvitations() {
         status: string;
         createdAt: number;
         role?: string;
+        name?: string;
+        brandName?: string;
+        privateTagIds?: string[];
       }[]
     | null
   >(null);
@@ -401,8 +514,11 @@ function PendingInvitations() {
               className="flex items-center justify-between gap-4 px-4 py-3 text-sm"
             >
               <div className="min-w-0">
-                <p className="truncate font-medium">{inv.emailAddress}</p>
+                <p className="truncate font-medium">
+                  {inv.brandName ?? inv.emailAddress}
+                </p>
                 <p className="text-xs text-muted-foreground">
+                  {inv.name ? `${inv.name} · ` : ""}
                   Enviado{" "}
                   {new Date(inv.createdAt).toLocaleString("pt-PT", {
                     day: "2-digit",
@@ -410,6 +526,9 @@ function PendingInvitations() {
                     year: "numeric",
                   })}
                   {inv.role ? ` · role: ${inv.role}` : ""}
+                  {inv.privateTagIds?.length
+                    ? ` · ${inv.privateTagIds.length} categorias privadas`
+                    : ""}
                 </p>
               </div>
               <Button
