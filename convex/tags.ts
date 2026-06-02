@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import {
-  getCurrentUser,
+  getActiveViewer,
   isTagVisibleTo,
   requireAdmin,
   slugify,
@@ -15,7 +15,7 @@ import {
 export const list = query({
   args: {},
   handler: async (ctx) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getActiveViewer(ctx);
     if (!user) return [];
     const tags = await ctx.db.query("tags").withIndex("by_order").collect();
     return tags.filter((t) => isTagVisibleTo(t, user));
@@ -25,7 +25,7 @@ export const list = query({
 export const getBySlug = query({
   args: { slug: v.string() },
   handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getActiveViewer(ctx);
     if (!user) return null;
     const tag = await ctx.db
       .query("tags")

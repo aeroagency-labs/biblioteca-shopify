@@ -2,7 +2,7 @@
 
 import { ConvexError, v } from "convex/values";
 import { action, type ActionCtx } from "./_generated/server";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { createClerkClient } from "@clerk/backend";
 
@@ -137,6 +137,51 @@ export const invite = action({
         first?.message ?? (e instanceof Error ? e.message : "Erro ao convidar");
       throw new ConvexError(msg);
     }
+  },
+});
+
+/**
+ * Elimina DEFINITIVAMENTE um cliente: apaga a conta no Clerk (para não voltar
+ * a entrar nem ser recriada pelo `SyncUser`) e faz purge de toda a sua data no
+ * Convex (views + acesso a categorias privadas + linha `users`).
+ *
+ * Irreversível. Bloqueia auto-eliminação (um admin não se apaga a si próprio).
+ */
+export const deleteClient = action({
+  args: { userId: v.id("users") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const admin = await requireAdminViaQuery(ctx);
+
+    if (args.userId === admin._id) {
+      throw new ConvexError("Não podes eliminar a tua própria conta.");
+    }
+
+    const target = await ctx.runQuery(internal.users.getById, {
+      userId: args.userId,
+    });
+    if (!target) throw new ConvexError("Cliente não encontrado.");
+
+    // Apaga a conta no Clerk. Se já não existir (404), seguimos para limpar
+    // o Convex à mesma — o objectivo é o estado final, não a operação.
+    try {
+      await clerk().users.deleteUser(target.clerkId);
+    } catch (e) {
+      const status =
+        (e as { status?: number }).status ??
+        (e as { errors?: Array<{ code?: string }> }).errors?.[0]?.code;
+      const notFound = status === 404 || status === "resource_not_found";
+      if (!notFound) {
+        const msg =
+          (e as { errors?: Array<{ message?: string }> }).errors?.[0]
+            ?.message ??
+          (e instanceof Error ? e.message : "Erro ao eliminar no Clerk");
+        throw new ConvexError(msg);
+      }
+    }
+
+    await ctx.runMutation(internal.users.purge, { userId: args.userId });
+    return null;
   },
 });
 

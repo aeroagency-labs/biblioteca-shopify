@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import {
-  getCurrentUser,
+  getActiveViewer,
   getCurrentUserOrThrow,
   isVideoVisibleTo,
   requireAdmin,
@@ -17,7 +17,7 @@ export const list = query({
     onlyPublished: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getActiveViewer(ctx);
     if (!user) return [];
 
     const onlyPublished = args.onlyPublished ?? user.role === "client";
@@ -76,7 +76,7 @@ export const list = query({
 export const getById = query({
   args: { videoId: v.id("videos") },
   handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getActiveViewer(ctx);
     if (!user) return null;
 
     const video = await ctx.db.get(args.videoId);
@@ -112,7 +112,7 @@ export const getById = query({
 export const listByTag = query({
   args: { tagId: v.id("tags") },
   handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getActiveViewer(ctx);
     if (!user) return [];
 
     // Verifica visibilidade da tag para cliente
@@ -162,7 +162,7 @@ export const listRelated = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getActiveViewer(ctx);
     if (!user) return [];
 
     const limit = args.limit ?? 4;
@@ -214,7 +214,7 @@ export const listRelated = query({
 export const getWelcome = query({
   args: {},
   handler: async (ctx) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getActiveViewer(ctx);
     if (!user) return null;
 
     const welcome = await ctx.db
@@ -236,7 +236,7 @@ export const getWelcome = query({
 export const search = query({
   args: { query: v.string() },
   handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getActiveViewer(ctx);
     if (!user) return [];
     const trimmed = args.query.trim();
     if (!trimmed) return [];

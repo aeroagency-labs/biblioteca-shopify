@@ -1,5 +1,11 @@
 import { v } from "convex/values";
-import { mutation, query, type MutationCtx } from "./_generated/server";
+import {
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+  type MutationCtx,
+} from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 
 function readMetadataString(value: unknown) {
@@ -180,6 +186,64 @@ export const setActive = mutation({
     }
 
     await ctx.db.patch(args.userId, { isActive: args.isActive });
+    return null;
+  },
+});
+
+/**
+ * Interno: lê um user por Id. Só chamado por acções server-side já
+ * autenticadas (ex: `usersAdmin.deleteClient`). Não exposto ao cliente.
+ */
+export const getById = internalQuery({
+  args: { userId: v.id("users") },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.userId);
+  },
+});
+
+/**
+ * Interno: apaga definitivamente um user e tudo o que lhe pertence:
+ * - `videoViews` desse user
+ * - remove o user de `tags.allowedUserIds` (acesso a categorias privadas)
+ * - limpa `invitedBy` em users que ele tenha convidado
+ * - apaga a própria linha
+ *
+ * NÃO apaga a conta no Clerk — isso é feito na acção `usersAdmin.deleteClient`
+ * (runtime Node) que chama este purge depois. Sem auth gate próprio: só é
+ * invocável internamente, e o caller (a acção) já validou que é admin.
+ */
+export const purge = internalMutation({
+  args: { userId: v.id("users") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    // Views do user
+    const views = await ctx.db
+      .query("videoViews")
+      .withIndex("by_user", (q) => q.eq("userId", args.userId))
+      .collect();
+    for (const view of views) await ctx.db.delete(view._id);
+
+    // Remove acesso a categorias privadas
+    const tags = await ctx.db.query("tags").collect();
+    for (const tag of tags) {
+      if (tag.allowedUserIds?.includes(args.userId)) {
+        await ctx.db.patch(tag._id, {
+          allowedUserIds: tag.allowedUserIds.filter(
+            (id) => id !== args.userId,
+          ),
+        });
+      }
+    }
+
+    // Limpa referências invitedBy (cosmético, evita Id pendurado)
+    const invitees = await ctx.db.query("users").collect();
+    for (const u of invitees) {
+      if (u.invitedBy === args.userId) {
+        await ctx.db.patch(u._id, { invitedBy: undefined });
+      }
+    }
+
+    await ctx.db.delete(args.userId);
     return null;
   },
 });
