@@ -52,6 +52,23 @@ export async function getCurrentUser(ctx: QueryCtx | MutationCtx) {
 }
 
 /**
+ * Como `getCurrentUser`, mas nega leitura a clientes desativados.
+ * - Admin: sempre devolvido.
+ * - Cliente: só se `isActive`.
+ * - Sem sessão / sem registo / cliente inativo: `null`.
+ *
+ * Usar nas queries que servem conteúdo ao cliente — assim "Desativar
+ * cliente" corta mesmo o acesso à biblioteca (não só o tracking de views).
+ * Os guards `if (!user) return [...]` existentes tratam o caso `null`.
+ */
+export async function getActiveViewer(ctx: QueryCtx | MutationCtx) {
+  const user = await getCurrentUser(ctx);
+  if (!user) return null;
+  if (user.role !== "admin" && !user.isActive) return null;
+  return user;
+}
+
+/**
  * Visibilidade de uma tag para um user específico.
  * - Tags públicas → visíveis a todos
  * - Tags privadas → só visíveis a admin E aos clientes em `allowedUserIds`

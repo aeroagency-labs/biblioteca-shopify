@@ -123,6 +123,8 @@ type ClientRowItem = NonNullable<
 
 function ClientRow({ client }: { client: ClientRowItem }) {
   const setActive = useMutation(api.users.setActive);
+  const deleteClient = useAction(api.usersAdmin.deleteClient);
+  const [deleting, setDeleting] = useState(false);
 
   const lastSeen = client.lastSeenAt
     ? formatRelative(client.lastSeenAt)
@@ -167,63 +169,118 @@ function ClientRow({ client }: { client: ClientRowItem }) {
         )}
       </TableCell>
       <TableCell>
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className={
-                client.isActive
-                  ? "text-destructive"
-                  : "text-foreground/70"
-              }
-            >
-              {client.isActive ? (
-                <>
-                  <UserMinus className="size-3.5 mr-1" />
-                  Desactivar
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="size-3.5 mr-1" />
-                  Reactivar
-                </>
-              )}
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {client.isActive ? "Desactivar acesso?" : "Reactivar acesso?"}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {client.isActive
-                  ? "O cliente perde acesso à plataforma mas mantém histórico de vistas. Pode ser reactivado depois."
-                  : "Voltas a dar acesso à plataforma. O cliente vê tudo o que viu antes."}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={async () => {
-                  try {
-                    await setActive({
-                      userId: client._id as Id<"users">,
-                      isActive: !client.isActive,
-                    });
-                    toast.success(
-                      client.isActive ? "Cliente desactivado" : "Cliente reactivado",
-                    );
-                  } catch (e) {
-                    toast.error(e instanceof Error ? e.message : "Erro");
-                  }
-                }}
+        <div className="flex items-center justify-end gap-1">
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className={
+                  client.isActive
+                    ? "text-destructive"
+                    : "text-foreground/70"
+                }
               >
-                Confirmar
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+                {client.isActive ? (
+                  <>
+                    <UserMinus className="size-3.5 mr-1" />
+                    Desactivar
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="size-3.5 mr-1" />
+                    Reactivar
+                  </>
+                )}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {client.isActive ? "Desactivar acesso?" : "Reactivar acesso?"}
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  {client.isActive
+                    ? "O cliente perde acesso à plataforma mas mantém histórico de vistas. Pode ser reactivado depois."
+                    : "Voltas a dar acesso à plataforma. O cliente vê tudo o que viu antes."}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={async () => {
+                    try {
+                      await setActive({
+                        userId: client._id as Id<"users">,
+                        isActive: !client.isActive,
+                      });
+                      toast.success(
+                        client.isActive ? "Cliente desactivado" : "Cliente reactivado",
+                      );
+                    } catch (e) {
+                      toast.error(e instanceof Error ? e.message : "Erro");
+                    }
+                  }}
+                >
+                  Confirmar
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-destructive"
+                disabled={deleting}
+                aria-label="Eliminar cliente"
+              >
+                <Trash2 className="size-3.5 mr-1" />
+                {deleting ? "A eliminar…" : "Eliminar"}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Eliminar cliente?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Apaga <strong>definitivamente</strong> a conta de{" "}
+                  {client.brandName ?? client.name ?? client.email} — login no
+                  Clerk, histórico de vistas e acessos a categorias privadas.
+                  Esta acção <strong>não pode ser revertida</strong>. Para
+                  apenas suspender o acesso, usa antes &quot;Desactivar&quot;.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={deleting}>
+                  Cancelar
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  disabled={deleting}
+                  className="bg-destructive text-white hover:bg-destructive/90"
+                  onClick={async (e) => {
+                    e.preventDefault();
+                    setDeleting(true);
+                    try {
+                      await deleteClient({
+                        userId: client._id as Id<"users">,
+                      });
+                      toast.success("Cliente eliminado");
+                    } catch (err) {
+                      toast.error(
+                        err instanceof Error ? err.message : "Erro ao eliminar",
+                      );
+                      setDeleting(false);
+                    }
+                  }}
+                >
+                  Eliminar definitivamente
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
       </TableCell>
     </TableRow>
   );
