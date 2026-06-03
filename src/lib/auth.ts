@@ -15,6 +15,19 @@ export async function getRole(): Promise<Role> {
 }
 
 /**
+ * Lê o nome de marca do cliente do session claim.
+ * Vem de `public_metadata.brandName` (gravado no convite). `null` para
+ * admins ou clientes sem marca definida.
+ */
+export async function getBrandName(): Promise<string | null> {
+  const { sessionClaims } = await auth();
+  const raw = (sessionClaims?.metadata as { brandName?: string } | undefined)
+    ?.brandName;
+  if (typeof raw === "string" && raw.trim()) return raw.trim();
+  return null;
+}
+
+/**
  * Garante que há sessão. Se não houver, redirect para sign-in.
  * Usar em server components / actions de páginas protegidas.
  */
