@@ -67,7 +67,7 @@ export function ClientsAdminView() {
 
   return (
     <div className="space-y-8">
-      <PendingInvitations />
+      <ClientsAwaitingActivation />
 
       <section>
         <div className="flex items-center justify-between mb-3">
@@ -507,25 +507,42 @@ function InviteDialog() {
   );
 }
 
-function PendingInvitations() {
-  // Convites vivem só no Clerk — não há reactividade automática.
+type ClientAwaitingActivation =
+  | {
+      kind: "invitation";
+      id: string;
+      emailAddress: string;
+      status: "pending" | "expired";
+      createdAt: number;
+      role?: string;
+      name?: string;
+      brandName?: string;
+      privateTagIds?: string[];
+    }
+  | {
+      kind: "account";
+      id: string;
+      emailAddress: string;
+      status: "registered";
+      createdAt: number;
+      lastSignInAt?: number;
+      role: "client";
+      name?: string;
+      brandName?: string;
+      privateTagIds?: string[];
+    };
+
+function ClientsAwaitingActivation() {
+  // Estes registos vivem no Clerk — não há reactividade automática.
   // Carregamos sob demanda quando o admin clica.
-  const list = useAction(api.usersAdmin.listPendingInvitations);
+  const list = useAction(api.usersAdmin.listClientsAwaitingActivation);
   const revoke = useAction(api.usersAdmin.revokeInvitation);
-  const [items, setItems] = useState<
-    | {
-        id: string;
-        emailAddress: string;
-        status: string;
-        createdAt: number;
-        role?: string;
-        name?: string;
-        brandName?: string;
-        privateTagIds?: string[];
-      }[]
-    | null
-  >(null);
+  const deleteUnactivated = useAction(
+    api.usersAdmin.deleteUnactivatedClient,
+  );
+  const [items, setItems] = useState<ClientAwaitingActivation[] | null>(null);
   const [loading, setLoading] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -543,7 +560,7 @@ function PendingInvitations() {
     <section>
       <div className="flex items-center justify-between mb-3">
         <h2 className="font-display text-xl uppercase tracking-tight">
-          Convites pendentes
+          Por activar
         </h2>
         <Button
           variant="outline"
@@ -557,56 +574,139 @@ function PendingInvitations() {
 
       {items === null ? (
         <p className="text-sm text-muted-foreground">
-          Carrega para ver os convites pendentes (consulta o Clerk).
+          Carrega para ver convites e contas ainda não activadas (consulta o
+          Clerk).
         </p>
       ) : items.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Sem convites pendentes.
+          Sem convites ou contas por activar.
         </p>
       ) : (
         <ul className="divide-y-2 divide-ink/10 rounded-md border-2 border-ink/15 bg-card">
-          {items.map((inv) => (
+          {items.map((item) => (
             <li
-              key={inv.id}
+              key={`${item.kind}-${item.id}`}
               className="flex items-center justify-between gap-4 px-4 py-3 text-sm"
             >
               <div className="min-w-0">
-                <p className="truncate font-medium">
-                  {inv.brandName ?? inv.emailAddress}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="truncate font-medium">
+                    {item.brandName ?? item.emailAddress}
+                  </p>
+                  <span
+                    className={
+                      item.status === "expired"
+                        ? "rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-destructive"
+                        : "rounded-full bg-muted px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground"
+                    }
+                  >
+                    {item.status === "pending"
+                      ? "Convite pendente"
+                      : item.status === "expired"
+                        ? "Convite expirado"
+                        : "Registo incompleto"}
+                  </span>
+                </div>
                 <p className="text-xs text-muted-foreground">
-                  {inv.name ? `${inv.name} · ` : ""}
-                  Enviado{" "}
-                  {new Date(inv.createdAt).toLocaleString("pt-PT", {
+                  {item.name ? `${item.name} · ` : ""}
+                  {item.emailAddress} · {item.kind === "invitation" ? "Enviado" : "Criado"}{" "}
+                  {new Date(item.createdAt).toLocaleString("pt-PT", {
                     day: "2-digit",
                     month: "short",
                     year: "numeric",
                   })}
-                  {inv.role ? ` · role: ${inv.role}` : ""}
-                  {inv.privateTagIds?.length
-                    ? ` · ${inv.privateTagIds.length} categorias privadas`
+                  {item.kind === "account" && item.lastSignInAt
+                    ? ` · Último login ${new Date(item.lastSignInAt).toLocaleDateString("pt-PT")}`
+                    : ""}
+                  {item.privateTagIds?.length
+                    ? ` · ${item.privateTagIds.length} categorias privadas`
                     : ""}
                 </p>
               </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="text-destructive"
-                onClick={async () => {
-                  try {
-                    await revoke({ invitationId: inv.id });
-                    setItems((prev) =>
-                      prev ? prev.filter((i) => i.id !== inv.id) : prev,
-                    );
-                    toast.success("Convite revogado");
-                  } catch (e) {
-                    toast.error(e instanceof Error ? e.message : "Erro");
-                  }
-                }}
-              >
-                <Trash2 className="size-3.5 mr-1" />
-                Revogar
-              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="shrink-0 text-destructive"
+                    disabled={deletingId === item.id}
+                  >
+                    <Trash2 className="size-3.5 mr-1" />
+                    {deletingId === item.id ? "A eliminar…" : "Eliminar"}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      {item.kind === "account"
+                        ? "Eliminar conta por activar?"
+                        : "Eliminar convite?"}
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      {item.kind === "account" ? (
+                        <>
+                          Apaga definitivamente a conta de{" "}
+                          <strong>{item.emailAddress}</strong> no Clerk. Como o
+                          cliente ainda não foi sincronizado, não existe
+                          actividade no Convex para preservar.
+                        </>
+                      ) : (
+                        <>
+                          Revoga o convite de{" "}
+                          <strong>{item.emailAddress}</strong> e remove-o desta
+                          lista. O respectivo link deixa de poder ser usado.
+                        </>
+                      )}
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel disabled={deletingId === item.id}>
+                      Cancelar
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                      disabled={deletingId === item.id}
+                      className="bg-destructive text-white hover:bg-destructive/90"
+                      onClick={async (event) => {
+                        event.preventDefault();
+                        setDeletingId(item.id);
+                        try {
+                          if (item.kind === "account") {
+                            await deleteUnactivated({ clerkUserId: item.id });
+                          } else {
+                            await revoke({ invitationId: item.id });
+                          }
+                          setItems((previous) =>
+                            previous
+                              ? previous.filter(
+                                  (candidate) =>
+                                    !(
+                                      candidate.kind === item.kind &&
+                                      candidate.id === item.id
+                                    ),
+                                )
+                              : previous,
+                          );
+                          toast.success(
+                            item.kind === "account"
+                              ? "Conta eliminada"
+                              : "Convite eliminado",
+                          );
+                        } catch (error) {
+                          toast.error(
+                            error instanceof Error
+                              ? error.message
+                              : "Erro ao eliminar",
+                          );
+                        } finally {
+                          setDeletingId(null);
+                        }
+                      }}
+                    >
+                      Eliminar definitivamente
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </li>
           ))}
         </ul>
