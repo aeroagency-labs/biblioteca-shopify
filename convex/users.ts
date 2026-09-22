@@ -202,6 +202,41 @@ export const getById = internalQuery({
 });
 
 /**
+ * Interno: procura um user pelo id do Clerk.
+ * Usado pelas acções administrativas para distinguir contas activas de
+ * contas que ficaram apenas no Clerk antes da primeira sincronização.
+ */
+export const getByClerkId = internalQuery({
+  args: { clerkId: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("users")
+      .withIndex("by_clerk_id", (q) => q.eq("clerkId", args.clerkId))
+      .unique();
+  },
+});
+
+/**
+ * Interno: devolve quais dos ids Clerk indicados já foram sincronizados.
+ * A lista de entrada vem da página limitada do Clerk, portanto é sempre finita.
+ */
+export const getExistingClerkIds = internalQuery({
+  args: { clerkIds: v.array(v.string()) },
+  returns: v.array(v.string()),
+  handler: async (ctx, args) => {
+    const existingIds: string[] = [];
+    for (const clerkId of args.clerkIds) {
+      const user = await ctx.db
+        .query("users")
+        .withIndex("by_clerk_id", (q) => q.eq("clerkId", clerkId))
+        .unique();
+      if (user) existingIds.push(clerkId);
+    }
+    return existingIds;
+  },
+});
+
+/**
  * Interno: apaga definitivamente um user e tudo o que lhe pertence:
  * - `videoViews` desse user
  * - remove o user de `tags.allowedUserIds` (acesso a categorias privadas)

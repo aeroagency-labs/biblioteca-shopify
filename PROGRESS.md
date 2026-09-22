@@ -294,7 +294,10 @@ e desactivar/reactivar acessos. Convites enviados via Clerk Backend SDK.
   - `invite(email, role?)` — `clerk.invitations.createInvitation`. Role
     vai em `publicMetadata.role`; quando o user aceita e faz login, o JWT
     inclui o claim e o `upsertFromIdentity` cria a row.
-  - `listPendingInvitations()` — fetch on-demand do Clerk.
+  - `listClientsAwaitingActivation()` — fetch on-demand de convites
+    pendentes/expirados e contas Clerk ainda sem row no Convex.
+  - `deleteUnactivatedClient()` — elimina no Clerk uma conta cliente que
+    ainda não chegou a sincronizar.
   - `revokeInvitation(id)`.
 - `convex/users.ts`:
   - `listClientsWithActivity` — clientes (role=client) com `viewsLast30d`,
@@ -307,8 +310,9 @@ e desactivar/reactivar acessos. Convites enviados via Clerk Backend SDK.
   alert dialog.
 - Dialog "Convidar cliente" com email validado por zod, exibe link directo
   caso o email automático falhe (copy to clipboard).
-- Secção "Convites pendentes" — load on-demand (consulta Clerk), revogar
-  inline com optimistic update local.
+- Secção "Por activar" — load on-demand (consulta Clerk), elimina contas
+  ainda não sincronizadas e revoga convites pendentes ou expirados, com
+  update local depois de cada acção.
 
 **Decisões técnicas chave:**
 - **Sem pre-create da row local** — confiamos no `upsertFromIdentity` do
